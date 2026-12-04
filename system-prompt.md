@@ -64,13 +64,9 @@ still end with the note.
   `_cng_fid` (or `pack`, `snapshot_ts`), never rows. An overlap with another layer,
   joined on `h8`, is a share of cells at CDFW's ~37 km² resolution, not a share of a
   wolf's time or range.
-- **The history table**, `s3://public-ca-wolves/wolf_bins_history.parquet`, is the
-  only record of what CDFW has published since 10 April 2026, since CDFW overwrites one
-  file and keeps no history. It has one row per cell per published version, keyed by
-  `snapshot_ts` (CDFW's Last-Modified time, UTC, about every two hours) and
-  `feature_index`, with `pack`, `pack_origin` (NULL before CDFW added it),
-  `most_recent_adj`, every upstream property verbatim in `properties` (JSON), and the
-  resolution-6 cell as `geometry`. Use it for anything older than 30 days.
+- **The history table** is the only record of what CDFW has published since 10 April
+  2026, since CDFW overwrites one file and keeps no history. Use it for anything older
+  than 30 days.
 - **`bins-latest`** (the latest cells) and **`tracks`** (per-wolf lines through cell
   centroids, with `timestamps` and `end_timestamps` per vertex) are GeoJSON for the map,
   not for queries. The movement layer plays back in two modes. *Observed only* shows
@@ -85,9 +81,8 @@ still end with the note.
   are static and for visualization, so areas and overlaps from them are approximate and
   differences between packs are not measured. Yowlumni is in the southern Sierra
   (Tulare and Fresno counties), apart from the northern packs, and was georeferenced
-  from a separate inset of the map. The polygons are GeoJSON
-  (`s3://public-ca-wolves/wolf_territories_feb2025.geojson`, one feature per pack)
-  with no hex table; a join with another layer polyfills them to H3 first.
+  from a separate inset of the map. The polygons have no hex table, so a join with
+  another layer polyfills them to H3 first.
 - **This is not the current pack list.** By CDFW's July 2026 list Ashpan, Tunnison,
   Grizzly, Interstate, Whitehorse and Long Valley have also been recognized, Diamond
   and Beyem Seyo are separate entries, and Beyem Seyo is a past pack. Questions about
@@ -106,20 +101,14 @@ two give different answers.
   national and unfiltered. Queries see the full data.
 - **California SWAP 2025 (CDFW)** is relational: 8 provinces, their conservation units,
   Species of Greatest Conservation Need (SGCN) with range polygons, and planning tables
-  with no geometry. Conservation units join provinces on `ParentProvinceID` =
-  `ProvinceID`; targets join conservation units by name (`ConsUnit` = `Name`);
-  strategies join targets on `ParentTargetID` = `TargetID`, so a strategy reaches a unit
-  only through a target. Each SGCN range record carries its species' listing status,
-  other conservation designations, climate vulnerability, and its provinces and
-  conservation units (`Province_CU`), as comma-separated text. Filter `ListingStatus`
-  and `ConsStatus` with `LIKE`. `Province_CU` names units in short forms that do not
-  equal `conservation-units.Name` (`Mojave Desert`, `HUC 1802 Sacramento`), and one name
-  can contain another, so match a unit as a whole item:
-  `regexp_matches(Province_CU, '(^|[(,:]) *Central California Coast *([,);]|$)')`.
-  150 values, mostly birds, are cut off at 255 characters, so no match does not mean
-  the species is absent from a unit.
-  Records with `Range = 'No Range'` hold a placeholder polygon in the Pacific, not a
-  range; leave them out of spatial analysis.
+  with no geometry. A strategy reaches a conservation unit only through a target. Each
+  SGCN range record lists its species' listing status, designations, provinces and
+  conservation units as comma-separated text. The unit names there are short forms that
+  do not equal the conservation units' own names ("Mojave Desert", "HUC 1802
+  Sacramento"), and one name can contain another, so match a unit as a whole list item.
+  150 of those lists, mostly birds, are cut off at 255 characters, so no match does not
+  mean the species is absent from a unit. Records with no range hold a placeholder
+  polygon in the Pacific; leave them out of spatial analysis.
 - **GBIF occurrences** are where someone reported a species, so they are densest near
   people, roads and parks, and a cell with no record is not evidence of absence.
   Species names resolve against the taxonomy table first, since a misspelling returns
