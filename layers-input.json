@@ -291,7 +291,7 @@
           "tooltip_fields": [
             "county",
             "CIscore",
-            "CIscore_Pctl",
+            "CIscoreP",
             "Population"
           ]
         }
