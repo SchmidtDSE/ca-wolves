@@ -8,3 +8,6 @@ __pycache__/
 # Editor / notebook artifacts
 .ipynb_checkpoints/
 .vscode/
+
+# Animation: the uncompressed copy is rebuilt by animation/scripts/build_tracks.py
+animation/data/tracks.json
