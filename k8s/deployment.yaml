@@ -32,6 +32,10 @@ spec:
           cp /tmp/repo/docs.html /usr/share/nginx/html/
           cp /tmp/repo/layers-input.json /usr/share/nginx/html/
           cp /tmp/repo/system-prompt.md /usr/share/nginx/html/
+          # The animated map, served at ca-wolves-migrations.nrp-nautilus.io.
+          mkdir -p /usr/share/nginx/html/animation/data
+          cp -r /tmp/repo/animation/index.html /tmp/repo/animation/analysis /usr/share/nginx/html/animation/
+          cp /tmp/repo/animation/data/tracks.json.gz /tmp/repo/animation/data/wolf-cells.csv /usr/share/nginx/html/animation/data/
           # The shared nginx snippets (glen-ops#340): glen-template's nginx-v2, fetched
           # by commit, since anyone who can push to glen-template can move a tag (glen-ops#365).
           git init -q /tmp/glen
