@@ -12,7 +12,7 @@ one shot to the next.
 The page (../index.html?capture=1) exposes window.anim. For every frame we set
 the seasonal clock, the camera and the caption, wait until all tiles are loaded
 and the frame is drawn, and save a screenshot. Frames depend only on their own
-time and camera, so workers render contiguous ranges of frames in parallel.
+time and camera, so workers take short runs of frames from a shared queue.
 Software WebGL (SwiftShader) is slow, but it changes only how long the render
 takes, not what it looks like.
 
@@ -135,7 +135,10 @@ def plan_frames(board, fps):
     return frames
 
 
-async def worker(wid, url, frames, indices, out, size, scale):
+CHUNK = 10   # frames a worker takes from the queue at a time
+
+
+async def worker(wid, url, frames, queue, progress, out, size, scale):
     async with async_playwright() as p:
         browser = await p.chromium.launch(args=CHROME_ARGS)
         # The viewport is always the film's size, so the camera frames the same
@@ -148,23 +151,25 @@ async def worker(wid, url, frames, indices, out, size, scale):
         await page.goto(url, wait_until="load")
         await page.evaluate("window.anim.ready")
         current_filter = "unset"
-        t0 = time.time()
-        for done, i in enumerate(indices, 1):
-            f = frames[i]
-            path = out / f"{i:05d}.jpg"
-            if path.exists():
-                continue
-            if json.dumps(f["filter"]) != current_filter:
-                await page.evaluate("f => window.anim.setFilter(f || {species: ['E','M','P'], herds: null})", f["filter"])
-                current_filter = json.dumps(f["filter"])
-            await page.evaluate(
-                """f => { window.anim.setState(f.state); window.anim.setTrail(f.trail); window.anim.setWolfTrail(f.wolfTrail);
-                          window.anim.jumpTo(f.cam); window.anim.setTime(f.t); window.anim.setCaption(f.caption, f.op); }""", f)
-            await page.evaluate("window.anim.frameReady()")
-            await page.screenshot(path=str(path), type="jpeg", quality=93)
-            if done % 25 == 0:
-                rate = (time.time() - t0) / done
-                print(f"[w{wid}] {done}/{len(indices)} frames, {rate:.1f} s each", flush=True)
+        while not queue.empty():
+            for i in queue.get_nowait():
+                f = frames[i]
+                path = out / f"{i:05d}.jpg"
+                if path.exists():
+                    continue
+                if json.dumps(f["filter"]) != current_filter:
+                    await page.evaluate("f => window.anim.setFilter(f || {species: ['E','M','P'], herds: null})", f["filter"])
+                    current_filter = json.dumps(f["filter"])
+                await page.evaluate(
+                    """f => { window.anim.setState(f.state); window.anim.setTrail(f.trail); window.anim.setWolfTrail(f.wolfTrail);
+                              window.anim.jumpTo(f.cam); window.anim.setTime(f.t); window.anim.setCaption(f.caption, f.op); }""", f)
+                await page.evaluate("window.anim.frameReady()")
+                await page.screenshot(path=str(path), type="jpeg", quality=93)
+                progress["done"] += 1
+                if progress["done"] % 50 == 0:
+                    d, el = progress["done"], time.time() - progress["t0"]
+                    print(f"{d}/{progress['n']} frames, {el / d:.1f} s per frame overall, "
+                          f"about {(progress['n'] - d) * el / d / 60:.0f} min left", flush=True)
         await browser.close()
 
 
@@ -218,11 +223,16 @@ async def main():
         raise SystemExit(f"{w} workers need about {w * BROWSER_MB} MB; only {free:.0f} MB is free "
                          f"in this container. Use --workers {max(1, int(free / share // BROWSER_MB))} "
                          "or render on a cluster.")
-    bounds = [round(i * n / w) for i in range(w + 1)]
+    # Workers take short runs of consecutive frames from one queue, so a worker
+    # on slow frames does not hold up the end while the others sit idle.
+    queue = asyncio.Queue()
+    for k in range(0, n, CHUNK):
+        queue.put_nowait(todo[k:k + CHUNK])
+    progress = {"done": 0, "n": n, "t0": time.time()}
     print(f"{n} of {len(frames)} frames at {fps} fps, {round(size[0] * scale)}x{round(size[1] * scale)}, {w} workers")
     t0 = time.time()
     if n:
-        await asyncio.gather(*[worker(i, url, frames, todo[bounds[i]:bounds[i + 1]], out / "frames", size, scale)
+        await asyncio.gather(*[worker(i, url, frames, queue, progress, out / "frames", size, scale)
                                for i in range(w)])
     print(f"rendered in {time.time() - t0:.0f} s")
     if args.frames:
