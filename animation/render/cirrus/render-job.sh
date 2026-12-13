@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders a storyboard at full size in one Armada job on cirrus and uploads the
-# frames, the log and film.mp4 to MinIO. Armada restarts an evicted job from
+# frames, the log and film.mp4 to RustFS. Armada restarts an evicted job from
 # the beginning, so frames are copied to the bucket every few minutes and a
 # restarted job fetches them and renders only the rest (record.py --resume).
 set -euo pipefail

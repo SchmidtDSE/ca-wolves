@@ -5,7 +5,7 @@
     armadactl -c cirrus submit animation/render/cirrus/<jobset>.yaml
 
 REF is the ca-wolves commit to render. The job runs render-job.sh from that
-commit in the Playwright image and writes to the MinIO bucket BUCKET under
+commit in the Playwright image and writes to the RustFS bucket BUCKET under
 films/<storyboard name>/<REF>/. It reads the bucket-scoped key from the Secret
 ca-wolves-minio in armada-jobs.
 """
@@ -13,7 +13,7 @@ import argparse
 from pathlib import Path
 
 IMAGE = "mcr.microsoft.com/playwright/python:v1.66.0-noble"
-ENDPOINT = "https://minio.carlboettiger.info"
+ENDPOINT = "https://s3.carlboettiger.info"   # the cirrus RustFS
 BUCKET = "ca-wolves-film"
 SECRET = "ca-wolves-minio"
 # 16 headless Chromium workers of about 3 GB each, and SwiftShader uses about
@@ -31,7 +31,7 @@ boot = (f"apt-get update -qq && apt-get install -y -qq curl > /dev/null && "
         f"curl -fsSL https://raw.githubusercontent.com/SchmidtDSE/ca-wolves/{a.ref}/animation/render/cirrus/render-job.sh"
         f" -o /work/render-job.sh && exec bash /work/render-job.sh")
 env = {"REF": a.ref, "STORYBOARD": a.storyboard, "WORKERS": WORKERS, "BUCKET": BUCKET, "PREFIX": prefix,
-       "RCLONE_CONFIG_S3_TYPE": "s3", "RCLONE_CONFIG_S3_PROVIDER": "Minio", "RCLONE_CONFIG_S3_ENV_AUTH": "true",
+       "RCLONE_CONFIG_S3_TYPE": "s3", "RCLONE_CONFIG_S3_PROVIDER": "Other", "RCLONE_CONFIG_S3_ENV_AUTH": "true",
        "RCLONE_CONFIG_S3_ENDPOINT": ENDPOINT, "RCLONE_CONFIG_S3_NO_CHECK_BUCKET": "true"}
 lines = [f'            - {{name: {k}, value: "{v}"}}' for k, v in env.items()]
 lines.append("            - name: NODE_NAME\n              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}")
