@@ -7,7 +7,7 @@
 REF is the ca-wolves commit to render. The job runs render-job.sh from that
 commit in the Playwright image and writes to the RustFS bucket BUCKET under
 films/<storyboard name>/<REF>/. It reads the bucket-scoped key from the Secret
-ca-wolves-minio in armada-jobs.
+ca-wolves-s3 in armada-jobs.
 """
 import argparse
 from pathlib import Path
@@ -15,7 +15,7 @@ from pathlib import Path
 IMAGE = "mcr.microsoft.com/playwright/python:v1.66.0-noble"
 ENDPOINT = "https://s3.carlboettiger.info"   # the cirrus RustFS
 BUCKET = "ca-wolves-film"
-SECRET = "ca-wolves-minio"
+SECRET = "ca-wolves-s3"
 # 16 headless Chromium workers of about 3 GB each, and SwiftShader uses about
 # two cores per worker.
 WORKERS, CPU, MEM = 16, 32, "56Gi"
