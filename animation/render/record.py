@@ -41,6 +41,10 @@ from pathlib import Path
 
 CHROME_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
                "--ignore-gpu-blocklist"]
+# A GPU node passes its own flags and browser channel, as found by
+# render/cirrus/gpu_probe.py, for example
+# RECORD_CHROME='{"channel": "chromium", "args": ["--use-angle=vulkan", ...]}'.
+CHROME = json.loads(os.environ.get("RECORD_CHROME") or "{}")
 CAPTION_FADE = 0.7  # seconds
 # Measured peak RSS of one headless Chromium with this page at a 1920x1080 viewport.
 BROWSER_MB = int(os.environ.get("RECORD_BROWSER_MB", 3000))
@@ -245,7 +249,10 @@ MAX_TRIES = 3  # attempts at a run of frames before a worker gives it up
 
 
 async def open_page(p, wid, url, size, scale):
-    browser = await p.chromium.launch(args=CHROME_ARGS)
+    kw = {"args": CHROME.get("args", CHROME_ARGS)}
+    if CHROME.get("channel"):
+        kw["channel"] = CHROME["channel"]
+    browser = await p.chromium.launch(**kw)
     # The viewport is always the film's size, so the camera frames the same
     # area; a preview renders fewer pixels through the device scale factor.
     page = await browser.new_page(viewport={"width": size[0], "height": size[1]},
@@ -257,6 +264,11 @@ async def open_page(p, wid, url, size, scale):
     page.set_default_timeout(1_800_000)
     await page.goto(url, wait_until="load")
     await page.evaluate("window.anim.ready")
+    if wid == 0:
+        renderer = await page.evaluate("""() => { const g = window.anim.map.painter.context.gl;
+            const e = g.getExtension('WEBGL_debug_renderer_info');
+            return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); }""")
+        print(f"WebGL renderer: {renderer}", flush=True)
     return browser, page
 
 

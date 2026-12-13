@@ -7,7 +7,9 @@
 # Progress: rclone cat mirror:ca-wolves-film/films/<storyboard>/<ref>/render.log
 set -euo pipefail
 : "${REPO:=https://github.com/SchmidtDSE/ca-wolves}" "${REF:?}" "${STORYBOARD:?}" "${WORKERS:=16}"
-: "${FILM_URL:?}" "${LOG_URL:?}" "${SHOTS:?}"
+: "${LOG_URL:?}" "${GPU:=0}" "${FRAMES:=}"
+# A full render needs FILM_URL and SHOTS; a test of some frames (FRAMES) needs FRAMES_URL.
+if [ -z "$FRAMES" ]; then : "${FILM_URL:?}" "${SHOTS:?}"; else : "${FRAMES_URL:?}"; fi
 OUT=/work/out
 mkdir -p "$OUT/frames"
 exec > >(tee -a /work/render.log) 2>&1
@@ -21,8 +23,18 @@ pip install -q --break-system-packages playwright==1.66.0 pillow
 git clone -q "$REPO" /work/repo && git -C /work/repo checkout -q "$REF"
 echo "repo $REF"
 
+if [ "$GPU" = 1 ]; then
+  # The NVIDIA runtime mounts the driver's EGL and Vulkan libraries when
+  # NVIDIA_DRIVER_CAPABILITIES includes graphics; the image needs the loaders.
+  apt-get install -y -qq libvulkan1 libegl1 libgl1 vulkan-tools > /dev/null
+  nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=csv || true
+  vulkaninfo --summary 2>&1 | grep -E "deviceName|driverName" || true
+  BEST=$(python3 /work/repo/animation/render/cirrus/gpu_probe.py | tee /dev/stderr | sed -n 's/^BEST //p')
+  if [ -n "$BEST" ]; then export RECORD_CHROME="$BEST"; else echo "no GPU renderer found; using SwiftShader"; fi
+fi
+
 mkdir -p /work/cache
-python3 - <<'PY'
+[ -z "$FRAMES" ] && python3 - <<'PY'
 import json, os, subprocess
 for s in json.loads(os.environ["SHOTS"]):
     if "get" in s:
@@ -36,6 +48,15 @@ PY
 
 python3 -m http.server 8767 --bind 127.0.0.1 -d /work/repo/animation > /dev/null 2>&1 &
 sleep 2
+if [ -n "$FRAMES" ]; then
+  LIST=$(python3 -c "import sys; print(','.join(str(i) for a in sys.argv[1].split(',') for i in (range(int(a.split('-')[0]), int(a.split('-')[-1]) + 1))))" "$FRAMES")
+  python3 /work/repo/animation/render/record.py "/work/repo/animation/$STORYBOARD" "$OUT" \
+    --workers "$WORKERS" --dedicated --frames "$LIST"
+  tar -cf /work/frames.tar -C "$OUT" frames
+  curl -fsS -T /work/frames.tar "$FRAMES_URL"
+  echo "uploaded frames.tar"
+  exit 0
+fi
 FFMPEG=$(command -v ffmpeg) python3 /work/repo/animation/render/record.py \
   "/work/repo/animation/$STORYBOARD" "$OUT" --workers "$WORKERS" --dedicated \
   --cache /work/cache --on-shot "python3 /work/repo/animation/render/cirrus/upload_shot.py {}"
