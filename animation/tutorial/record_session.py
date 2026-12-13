@@ -140,6 +140,11 @@ class Session:
         return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
     async def click(self, sel):
+        # Open the sidebar tab that holds the element, as a user would.
+        pane = await self.page.evaluate("""s => { const e = document.querySelector(s);
+            return e?.closest('#sidebar-layers-pane') ? 'layers' : e?.closest('#chat-messages, #chat-input-container') ? 'chat' : null; }""", sel)
+        if pane and not sel.startswith('.sidebar-tab'):
+            await self.ensure_tab(pane)
         x, y = await self.centre(sel)
         await self.move(x, y)
         await asyncio.sleep(0.2)
@@ -303,13 +308,16 @@ async def main(script, out):
         await asyncio.sleep(3)
         await s.start_screencast()
         s.mark("start")
-        for st in cfg["steps"]:
-            await getattr(s, f"do_{st['do']}")(st)
-        s.mark("stop")
-        await s.stop_screencast()
-        await browser.close()
-    (out / "frames.json").write_text(json.dumps(s.frames))
-    (out / "events.json").write_text(json.dumps(s.events, indent=1))
+        try:
+            for st in cfg["steps"]:
+                await getattr(s, f"do_{st['do']}")(st)
+        finally:
+            # Keep what was recorded, even if a step failed.
+            s.mark("stop")
+            await s.stop_screencast()
+            await browser.close()
+            (out / "frames.json").write_text(json.dumps(s.frames))
+            (out / "events.json").write_text(json.dumps(s.events, indent=1))
     dur = s.frames[-1]["t"] - s.frames[0]["t"] if s.frames else 0
     print(f"{len(s.frames)} frames over {dur:.0f} s, {len(s.frames) / max(dur, 1):.1f} fps; page errors {errors[:3]}")
 

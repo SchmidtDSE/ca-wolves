@@ -47,14 +47,15 @@ for e in events:
     if not e["name"].startswith("ask:"):
         continue
     name = e["name"][4:]
-    a0, d0 = e["t"] + KEEP_BEFORE, marks[f"done:{name}"]["t"] - KEEP_AFTER
+    done = marks.get(f"done:{name}", marks["stop"])
+    a0, d0 = e["t"] + KEEP_BEFORE, done["t"] - KEEP_AFTER
     if d0 - a0 <= WORK_SECONDS:
         continue
     segs.append((t, a0, 1.0))
     speed = (d0 - a0) / WORK_SECONDS
     segs.append((a0, d0, speed))
     fast.append({"name": name, "src": (a0, d0), "speed": speed,
-                 "took": marks[f"done:{name}"]["t"] - e["t"]})
+                 "took": done["t"] - e["t"]})
     t = d0
 segs.append((t, t_stop, 1.0))
 
