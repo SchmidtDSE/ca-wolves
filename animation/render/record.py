@@ -252,7 +252,9 @@ async def open_page(p, wid, url, size, scale):
                                   device_scale_factor=scale)
     page.on("pageerror", lambda e: print(f"[w{wid}] pageerror: {e}"))
     # Software WebGL takes well over Playwright's 30 s default on steep terrain shots.
-    page.set_default_timeout(600_000)
+    # The globe frames near zoom 5 take about 140 s on a whole core and over
+    # 10 minutes when 64 workers share 96 cores, so the limit is 30 minutes.
+    page.set_default_timeout(1_800_000)
     await page.goto(url, wait_until="load")
     await page.evaluate("window.anim.ready")
     return browser, page
