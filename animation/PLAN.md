@@ -63,7 +63,8 @@ types, 26 have less than 30% of their statewide area on GAP 1–2 land.
 ## Full-size render on cirrus
 
 The 1080p film is rendered by one Armada job on cirrus (`animation/render/cirrus/`).
-`job.py REF` writes the job file; the job clones ca-wolves at REF, renders with 16
-workers, copies frames to the cirrus RustFS (https://s3.carlboettiger.info) every 5 minutes so an evicted job resumes, and
-uploads `film.mp4` to the `ca-wolves-film` bucket. The job needs the Secret
-`ca-wolves-s3` in `armada-jobs`, holding a key scoped to that bucket.
+`job.py REF` writes the job file: the job clones ca-wolves at REF and renders with
+16 workers. It holds no storage key. job.py signs one PUT URL for each output
+(film.mp4, render.log, frames.tar) in the bucket `ca-wolves-film` on the cirrus
+RustFS (https://s3.carlboettiger.info), valid for 24 hours. An evicted job
+starts over.

@@ -1,34 +1,29 @@
 #!/usr/bin/env bash
-# Renders a storyboard at full size in one Armada job on cirrus and uploads the
-# frames, the log and film.mp4 to RustFS. Armada restarts an evicted job from
-# the beginning, so frames are copied to the bucket every few minutes and a
-# restarted job fetches them and renders only the rest (record.py --resume).
+# Renders a storyboard at full size in one Armada job on cirrus. The job holds
+# no storage key: job.py signs one upload URL per output object (the film, the
+# log and a tarball of the frames), valid for a limited time, and the job
+# uploads with curl. An evicted job starts over from the first frame.
 set -euo pipefail
 : "${REPO:=https://github.com/SchmidtDSE/ca-wolves}" "${REF:?}" "${STORYBOARD:?}" "${WORKERS:=16}"
-: "${BUCKET:?}" "${PREFIX:?}"
-DEST="s3:$BUCKET/$PREFIX"
+: "${FILM_URL:?}" "${LOG_URL:?}" "${FRAMES_URL:?}"
 OUT=/work/out
 mkdir -p "$OUT/frames"
 exec > >(tee -a /work/render.log) 2>&1
-upload_log() { rclone copyto /work/render.log "$DEST/render-$(date -u +%Y%m%dT%H%M%S).log" || true; }
+upload_log() { curl -fsS -T /work/render.log "$LOG_URL" || true; }
 trap upload_log EXIT
 
 echo "node $NODE_NAME, $(grep -m1 'model name' /proc/cpuinfo), $(nproc --all) cores"
-apt-get update -qq && apt-get install -y -qq ffmpeg rclone git > /dev/null
+apt-get update -qq && apt-get install -y -qq ffmpeg git curl > /dev/null
 git clone -q "$REPO" /work/repo && git -C /work/repo checkout -q "$REF"
 echo "repo $REF"
-
-rclone copy "$DEST/frames" "$OUT/frames" || true
-echo "$(ls "$OUT/frames" | wc -l) frames from an earlier run"
-( while sleep 300; do rclone copy "$OUT/frames" "$DEST/frames" --transfers 16 || true; done ) &
-SYNC=$!
 
 python3 -m http.server 8767 --bind 127.0.0.1 -d /work/repo/animation > /dev/null 2>&1 &
 sleep 2
 FFMPEG=$(command -v ffmpeg) python3 /work/repo/animation/render/record.py \
-  "/work/repo/animation/$STORYBOARD" "$OUT" --workers "$WORKERS" --resume --dedicated
+  "/work/repo/animation/$STORYBOARD" "$OUT" --workers "$WORKERS" --dedicated
 
-kill "$SYNC" || true
-rclone copy "$OUT/frames" "$DEST/frames" --transfers 16
-rclone copyto "$OUT/film.mp4" "$DEST/film.mp4"
-echo "uploaded $DEST/film.mp4"
+curl -fsS -T "$OUT/film.mp4" "$FILM_URL"
+echo "uploaded film.mp4"
+tar -cf /work/frames.tar -C "$OUT" frames
+curl -fsS -T /work/frames.tar "$FRAMES_URL"
+echo "uploaded frames.tar"
