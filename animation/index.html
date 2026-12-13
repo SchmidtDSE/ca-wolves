@@ -59,6 +59,14 @@
   #panel .gap { color: #ffb36b; }
   #panel .foot { margin-top: .8em; opacity: .7; font-size: .92em; white-space: normal; }
   body.capture #controls { display: none; }
+  #tourbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 3;
+             display: none; align-items: center; gap: 10px; background: rgba(5,8,10,.55);
+             padding: 6px 10px; border-radius: 6px; font: 12px Inter, system-ui, sans-serif; color: #dde; }
+  #tourbar input { width: 32vw; }
+  #tourbar button { font: inherit; white-space: nowrap; }
+  #tour-shot { min-width: 9em; opacity: .75; }
+  body.touring #tourbar { display: flex; }
+  body.touring #controls, body.touring #note { display: none; }
   .maplibregl-ctrl-attrib { background: rgba(0,0,0,.35) !important; }
   .maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib a { color: #aab !important; font-size: 10px; }
 </style>
@@ -68,8 +76,15 @@
 <div id="controls">
   <button id="play">Pause</button>
   <button id="mode">Years</button>
+  <button id="tour">Tour</button>
   <input id="scrub" type="range" min="0" max="365" step="0.25" value="0">
   <span id="status">Loading tracks</span>
+</div>
+<div id="tourbar">
+  <button id="tour-play">Pause</button>
+  <input id="tour-seek" type="range" min="0" max="1" step="0.01" value="0">
+  <span id="tour-shot"></span>
+  <button id="tour-exit">Exit tour</button>
 </div>
 <div id="caption" class="hud"></div>
 <div id="fires" class="hud"></div>
@@ -113,6 +128,7 @@ observed. Only some wolves are collared.</div>
  *   mode=season       fold every year onto one calendar year
  *                     years mode: t is days since 1 January 2000
  *   capture=1         no autoplay and no controls; frames are driven by window.anim
+ *   tour=1            start the tour (storyboards/fire-season.json) on load
  */
 const P = new URLSearchParams(location.search);
 const CAPTURE = P.has('capture');
@@ -865,6 +881,163 @@ function setMode(m, t) {
   render(t ?? day);
 }
 
+
+// ── Tour ─────────────────────────────────────────────────────────────────────
+// Plays storyboards/fire-season.json in the browser, the storyboard the film is
+// recorded from (render/record.py). Every value is a function of the time into
+// the tour, as in the recorder's planner, so the bar can seek anywhere. Dragging
+// or scrolling the map pauses the tour and leaves the view where it is.
+const TOUR_URL = 'storyboards/fire-season.json';
+const TOUR_CAPTION_FADE = 0.7;
+const easeT = (u) => { u = Math.min(Math.max(u, 0), 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+const lerpT = (a, b, u) => a + (b - a) * u;
+const mercX = (lon) => lon / 360 + 0.5;
+const mercY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);
+const unmercLat = (y) => (2 * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - Math.PI / 2) * 180 / Math.PI;
+
+function cameraAt(cams, u) {
+  if (cams.length === 1) return cams[0];
+  u = easeT(u) * (cams.length - 1);
+  const i = Math.min(Math.floor(u), cams.length - 2), w = u - i, a = cams[i], b = cams[i + 1];
+  return {
+    center: [(lerpT(mercX(a.center[0]), mercX(b.center[0]), w) - 0.5) * 360,
+             unmercLat(lerpT(mercY(a.center[1]), mercY(b.center[1]), w))],
+    zoom: lerpT(a.zoom, b.zoom, w),
+    pitch: lerpT(a.pitch || 0, b.pitch || 0, w),
+    bearing: lerpT(a.bearing || 0, b.bearing || 0, w),
+  };
+}
+function fadeAt(f, secs, length) {
+  if (Array.isArray(f[0])) f = f.filter(g => g[2] <= secs).slice(-1)[0] || f[0];
+  const [a, b] = f, [t0, t1] = f.length === 4 ? [f[2], f[3]] : [0, length];
+  return lerpT(a, b, easeT((secs - t0) / Math.max(t1 - t0, 1e-6)));
+}
+
+let tour = null;   // { board, shots, total, t, playing, last, shot, state }
+async function loadTour() {
+  const board = await fetch(TOUR_URL).then(r => r.json());
+  let state = { ...(board.state || {}) }, start = 0;
+  const shots = board.shots.map(shot => {
+    state = { ...state, ...(shot.set || {}) };
+    const s = { ...shot, start, state0: state };
+    start += shot.seconds;
+    for (const [k, f] of Object.entries(shot.fade || {})) {
+      const last = Array.isArray(f[0]) ? f[f.length - 1] : f;
+      state = { ...state, [k]: last[1] };
+    }
+    return s;
+  });
+  return { board, shots, total: start };
+}
+
+function tourFrame(t) {
+  const { board, shots } = tour;
+  const shot = shots.find(s => t < s.start + s.seconds) || shots[shots.length - 1];
+  const secs = Math.min(t - shot.start, shot.seconds), u = secs / shot.seconds;
+  let op = 0;
+  if (shot.caption) {
+    const cIn = shot.caption_in ?? 0.5, cOut = shot.caption_out ?? shot.seconds - 0.5;
+    op = Math.min(1, Math.max(0, (secs - cIn) / TOUR_CAPTION_FADE), Math.max(0, (cOut - secs) / TOUR_CAPTION_FADE));
+  }
+  const state = { ...shot.state0 };
+  for (const [k, f] of Object.entries(shot.fade || {})) state[k] = +fadeAt(f, secs, shot.seconds).toFixed(3);
+  return {
+    shot, day: lerpT(shot.clock[0], shot.clock[1], u), cam: cameraAt(shot.camera, u),
+    caption: shot.caption || '', op, state,
+    trail: shot.trail ?? board.trail ?? 7, wolfTrail: shot.wolf_trail ?? board.wolf_trail ?? 10,
+  };
+}
+
+let tourLast = { shot: null, state: '', filter: '' };
+function showTour(t) {
+  const f = tourFrame(t);
+  if (f.shot !== tourLast.shot) {
+    tourLast.shot = f.shot;
+    const filter = JSON.stringify(f.shot.filter || null);
+    if (filter !== tourLast.filter) {
+      tourLast.filter = filter;
+      window.anim.setFilter(f.shot.filter || { species: ['E', 'M', 'P'], herds: null });
+    }
+    TRAIL = f.trail; WOLF_TRAIL = f.wolfTrail;
+    document.getElementById('tour-shot').textContent =
+      `${tour.shots.indexOf(f.shot) + 1} of ${tour.shots.length}`;
+  }
+  const st = JSON.stringify(f.state);
+  if (st !== tourLast.state) { tourLast.state = st; setState(f.state); }
+  // The storyboard frames a 1920x1080 view. A smaller window zooms out by the
+  // same factor, so it shows the same ground.
+  const fit = Math.log2(Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
+  map.jumpTo({ ...f.cam, zoom: f.cam.zoom + fit });
+  render(f.day);
+  setCaption(f.caption, f.op);
+  document.getElementById('tour-seek').value = t;
+}
+
+function tourTick(now) {
+  if (!tour) return;
+  if (tour.playing && tour.last !== null) {
+    tour.t = Math.min(tour.total, tour.t + (now - tour.last) / 1000);
+    showTour(tour.t);
+    if (tour.t >= tour.total) setTourPlaying(false);
+  }
+  tour.last = now;
+  requestAnimationFrame(tourTick);
+}
+function setTourPlaying(on) {
+  if (!tour) return;
+  if (on && tour.t >= tour.total) tour.t = 0;
+  tour.playing = on;
+  document.getElementById('tour-play').textContent = on ? 'Pause' : (tour.t >= tour.total ? 'Replay' : 'Play');
+}
+
+async function startTour() {
+  const btn = document.getElementById('tour');
+  btn.disabled = true;
+  const plan = await loadTour();
+  btn.disabled = false;
+  if (MODE !== 'season') setMode('season');
+  playing = false;
+  document.getElementById('play').textContent = 'Play';
+  tour = { ...plan, t: 0, playing: true, last: null };
+  tourLast = { shot: null, state: '', filter: '' };
+  caption.style.transition = 'none';
+  document.body.classList.add('touring');
+  const seek = document.getElementById('tour-seek');
+  seek.max = tour.total;
+  showTour(0);
+  setTourPlaying(true);
+  requestAnimationFrame(tourTick);
+}
+
+function exitTour() {
+  if (!tour) return;
+  const base = tour.board.state || {};
+  tour = null;
+  document.body.classList.remove('touring');
+  setState({ ...base, projection: 'mercator', panel: null, panelOp: 0, animOpacity: 1, firesOp: 1 });
+  setCaption('', 0);
+  caption.style.transition = '';
+  window.anim.setFilter({ species: ['E', 'M', 'P'], herds: null });
+  TRAIL = DEFAULTS[MODE].trail; WOLF_TRAIL = 10;
+  map.easeTo({ pitch: Math.min(map.getPitch(), 45), duration: 800 });
+  playing = true;
+  document.getElementById('play').textContent = 'Pause';
+}
+
+document.getElementById('tour').onclick = startTour;
+document.getElementById('tour-exit').onclick = exitTour;
+document.getElementById('tour-play').onclick = () => setTourPlaying(!tour.playing);
+document.getElementById('tour-seek').oninput = (e) => {
+  if (!tour) return;
+  setTourPlaying(false);
+  tour.t = +e.target.value;
+  showTour(tour.t);
+};
+// A reader who drags, scrolls or pinches the map takes over the camera.
+for (const ev of ['pointerdown', 'wheel', 'touchstart'])
+  map.getCanvas().addEventListener(ev, () => { if (tour && tour.playing) setTourPlaying(false); }, { passive: true });
+if (CAPTURE) document.getElementById('tour').style.display = 'none';
+
 maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
 
 window.anim.ready = (async () => {
@@ -878,6 +1051,7 @@ window.anim.ready = (async () => {
   document.getElementById('status').textContent =
     `${tracks.length} tracks · ${new Set(tracks.map(t => t.herd)).size} herds`;
   if (!CAPTURE) requestAnimationFrame(tick);
+  if (P.has('tour') && !CAPTURE) startTour();
   return true;
 })();
 
