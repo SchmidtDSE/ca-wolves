@@ -43,7 +43,7 @@ CHROME_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swi
                "--ignore-gpu-blocklist"]
 CAPTION_FADE = 0.7  # seconds
 # Measured peak RSS of one headless Chromium with this page at a 1920x1080 viewport.
-BROWSER_MB = 3000
+BROWSER_MB = int(os.environ.get("RECORD_BROWSER_MB", 3000))
 
 
 def available_mb():

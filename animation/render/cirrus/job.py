@@ -18,17 +18,19 @@ IMAGE = "mcr.microsoft.com/playwright/python:v1.66.0-noble"
 ENDPOINT = "https://s3.carlboettiger.info"   # the cirrus RustFS
 BUCKET = "ca-wolves-film"
 REMOTE = "mirror"
-# 16 headless Chromium workers of about 3 GB each, and SwiftShader uses about
-# two cores per worker.
-WORKERS, CPU, MEM = 16, 32, "56Gi"
+# SwiftShader uses about two cores per worker. The first cirrus run held 16
+# workers in about 12 Gi, so a worker is budgeted 1.5 Gi here.
 
 ap = argparse.ArgumentParser()
 ap.add_argument("ref")
 ap.add_argument("--storyboard", default="storyboards/fire-season.json")
 ap.add_argument("--hours", type=int, default=24, help="how long the upload URLs stay valid")
+ap.add_argument("--workers", type=int, default=16)
+ap.add_argument("--node", help="kubernetes.io/hostname to pin the job to")
 a = ap.parse_args()
+WORKERS, CPU, MEM = a.workers, 2 * a.workers, f"{max(8, round(1.5 * a.workers))}Gi"
 name = Path(a.storyboard).stem
-jobset = f"film-{name}-{a.ref[:7]}"
+jobset = f"film-{name}-{a.ref[:7]}-w{a.workers}"
 prefix = f"films/{name}/{a.ref[:7]}"
 boot = (f"apt-get update -qq && apt-get install -y -qq curl > /dev/null && "
         f"curl -fsSL https://raw.githubusercontent.com/SchmidtDSE/ca-wolves/{a.ref}/animation/render/cirrus/render-job.sh"
@@ -51,10 +53,11 @@ def signer():
 s3 = signer()
 put = lambda key: s3.generate_presigned_url("put_object", Params={"Bucket": BUCKET, "Key": f"{prefix}/{key}"},
                                             ExpiresIn=a.hours * 3600)
-env = {"REF": a.ref, "STORYBOARD": a.storyboard, "WORKERS": WORKERS,
+env = {"REF": a.ref, "STORYBOARD": a.storyboard, "WORKERS": WORKERS, "RECORD_BROWSER_MB": 1200,
        "FILM_URL": put("film.mp4"), "LOG_URL": put("render.log"), "FRAMES_URL": put("frames.tar")}
 lines = [f'            - {{name: {k}, value: "{v}"}}' for k, v in env.items()]
 lines.append("            - name: NODE_NAME\n              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}")
+node = f"kubernetes.io/hostname: {a.node}" if a.node else ""
 spec = f"""queue: cboettig
 jobSetId: {jobset}
 jobs:
@@ -64,7 +67,7 @@ jobs:
     podSpec:
       restartPolicy: Never
       priorityClassName: armada-default
-      nodeSelector: {{kubernetes.io/arch: amd64}}
+      nodeSelector: {{{node}}}
       containers:
         - name: render
           image: {IMAGE}
