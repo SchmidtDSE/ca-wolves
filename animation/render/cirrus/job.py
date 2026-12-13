@@ -42,11 +42,15 @@ ap.add_argument("--hours", type=int, default=24, help="how long the upload URLs 
 ap.add_argument("--workers", type=int, default=16)
 ap.add_argument("--node", help="kubernetes.io/hostname to pin the job to")
 ap.add_argument("--cpu", type=int, help="CPU request; default 2 per worker")
+ap.add_argument("--gpu", metavar="PRODUCT", nargs="?", const="Quadro-RTX-8000-SHARED",
+                help="draw on one GPU slice (default an RTX 8000) instead of SwiftShader")
+ap.add_argument("--frames", help="test: render only these frames, e.g. 150-209,2460-2489, and upload them")
 a = ap.parse_args()
-WORKERS, CPU, MEM = a.workers, a.cpu or 2 * a.workers, f"{max(8, round(1.5 * a.workers))}Gi"
+WORKERS, CPU, MEM = a.workers, a.cpu or (a.workers if a.gpu else 2 * a.workers), f"{max(8, round(1.5 * a.workers))}Gi"
 name = Path(a.storyboard).stem
-jobset = f"film-{name}-{a.ref[:7]}-w{a.workers}"
-prefix = f"films/{name}/{a.ref[:7]}"
+GPU_TAG = ("-gb10" if "GB10" in a.gpu else "-rtx8000" if "RTX-8000" in a.gpu else "-gpu") if a.gpu else ""
+jobset = f"film-{name}-{a.ref[:7]}-w{a.workers}{GPU_TAG}" + ("-test" if a.frames else "")
+prefix = f"films/{name}/{a.ref[:7]}{GPU_TAG}" + ("-test" if a.frames else "")
 boot = (f"apt-get update -qq && apt-get install -y -qq curl > /dev/null && "
         f"curl -fsSL https://raw.githubusercontent.com/SchmidtDSE/ca-wolves/{a.ref}/animation/render/cirrus/render-job.sh"
         f" -o /work/render-job.sh && exec bash /work/render-job.sh")
@@ -81,7 +85,7 @@ def exists(key):
 
 
 # The shots of the storyboard as committed at REF, at full size.
-shots = record.plan_shots_at(ANIM, a.ref, a.storyboard)
+shots = [] if a.frames else record.plan_shots_at(ANIM, a.ref, a.storyboard)
 plan = []
 for s in shots:
     key = f"films/{name}/shots/{s['key']}.tar"
@@ -91,13 +95,23 @@ for s in shots:
         plan.append({"key": s["key"], "put": s3.generate_presigned_url(
             "put_object", Params={"Bucket": BUCKET, "Key": key}, ExpiresIn=a.hours * 3600)})
 todo = [p["key"] for p in plan if "put" in p]
-print(f"{len(shots) - len(todo)} shots cached, {len(todo)} to render: {', '.join(todo) or 'none'}")
+if shots:
+    print(f"{len(shots) - len(todo)} shots cached, {len(todo)} to render: {', '.join(todo) or 'none'}")
 
 env = {"REF": a.ref, "STORYBOARD": a.storyboard, "WORKERS": WORKERS, "RECORD_BROWSER_MB": 1200,
-       "FILM_URL": put("film.mp4"), "LOG_URL": put("render.log"), "SHOTS": json.dumps(plan)}
+       "LOG_URL": put("render.log")}
+if a.frames:
+    env.update(FRAMES=a.frames, FRAMES_URL=put("frames.tar"))
+else:
+    env.update(FILM_URL=put("film.mp4"), SHOTS=json.dumps(plan))
+if a.gpu:
+    env.update(GPU=1, NVIDIA_DRIVER_CAPABILITIES="all")
 lines = [f'            - {{name: {k}, value: {json.dumps(str(v))}}}' for k, v in env.items()]
 lines.append("            - name: NODE_NAME\n              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}")
-node = f"kubernetes.io/hostname: {a.node}" if a.node else ""
+node = ", ".join(x for x in (f"kubernetes.io/hostname: {a.node}" if a.node else "",
+                             f"nvidia.com/gpu.product: {a.gpu}" if a.gpu else "") if x)
+gpu = ', nvidia.com/gpu: "1"' if a.gpu else ""
+runtime = "      runtimeClassName: nvidia\n" if a.gpu else ""
 spec = f"""queue: cboettig
 jobSetId: {jobset}
 jobs:
@@ -107,7 +121,7 @@ jobs:
     podSpec:
       restartPolicy: Never
       priorityClassName: armada-default
-      nodeSelector: {{{node}}}
+{runtime}      nodeSelector: {{{node}}}
       containers:
         - name: render
           image: {IMAGE}
@@ -115,8 +129,8 @@ jobs:
           env:
 {chr(10).join(lines)}
           resources:
-            requests: {{cpu: "{CPU}", memory: "{MEM}"}}
-            limits:   {{cpu: "{CPU}", memory: "{MEM}"}}
+            requests: {{cpu: "{CPU}", memory: "{MEM}"{gpu}}}
+            limits:   {{cpu: "{CPU}", memory: "{MEM}"{gpu}}}
           volumeMounts:
             - {{name: work, mountPath: /work}}
             - {{name: shm, mountPath: /dev/shm}}
