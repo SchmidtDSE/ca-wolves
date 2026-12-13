@@ -28,6 +28,7 @@
   },
   "shots": [
     {
+      "id": "globe",
       "seconds": 13,
       "clock": [
         150,
@@ -66,6 +67,7 @@
       "caption_in": 1.5
     },
     {
+      "id": "shasta-descent",
       "seconds": 12,
       "clock": [
         196,
@@ -104,6 +106,7 @@
       "caption_in": 5
     },
     {
+      "id": "shasta-orbit",
       "seconds": 9,
       "clock": [
         214,
@@ -133,6 +136,7 @@
       "caption_in": 2
     },
     {
+      "id": "pull-out",
       "seconds": 12,
       "clock": [
         228,
@@ -171,6 +175,7 @@
       "caption_in": 4
     },
     {
+      "id": "wolf-cells",
       "seconds": 10,
       "clock": [
         292,
@@ -200,6 +205,7 @@
       "caption_in": 0.8
     },
     {
+      "id": "grid-in",
       "seconds": 16,
       "clock": [
         318,
@@ -305,6 +311,7 @@
       "caption_out": 15.5
     },
     {
+      "id": "grid-out",
       "seconds": 10,
       "clock": [
         323,
@@ -392,6 +399,7 @@
       "caption_in": 2
     },
     {
+      "id": "habitat-burned",
       "seconds": 15,
       "clock": [
         330,
@@ -409,11 +417,20 @@
         },
         {
           "center": [
-            -121.75,
-            40.75
+            -120.5,
+            40.35
           ],
-          "zoom": 7.4,
-          "pitch": 32,
+          "zoom": 8.4,
+          "pitch": 34,
+          "bearing": -6
+        },
+        {
+          "center": [
+            -120.5,
+            40.35
+          ],
+          "zoom": 8.4,
+          "pitch": 34,
           "bearing": -6
         }
       ],
@@ -452,6 +469,7 @@
       "caption_out": 14
     },
     {
+      "id": "habitat-crossfade",
       "seconds": 1.5,
       "clock": [
         342,
@@ -460,11 +478,11 @@
       "camera": [
         {
           "center": [
-            -121.75,
-            40.75
+            -120.5,
+            40.35
           ],
-          "zoom": 7.4,
-          "pitch": 32,
+          "zoom": 8.4,
+          "pitch": 34,
           "bearing": -6
         }
       ],
@@ -484,6 +502,7 @@
       }
     },
     {
+      "id": "conserved",
       "seconds": 16,
       "clock": [
         343,
@@ -492,21 +511,30 @@
       "camera": [
         {
           "center": [
-            -121.75,
-            40.75
+            -120.5,
+            40.35
           ],
-          "zoom": 7.4,
-          "pitch": 32,
+          "zoom": 8.4,
+          "pitch": 34,
           "bearing": -6
         },
         {
           "center": [
-            -121.85,
-            40.8
+            -120.7,
+            40.42
           ],
-          "zoom": 7.5,
-          "pitch": 34,
+          "zoom": 8.45,
+          "pitch": 36,
           "bearing": -8
+        },
+        {
+          "center": [
+            -120.8,
+            40.45
+          ],
+          "zoom": 8.5,
+          "pitch": 37,
+          "bearing": -9
         }
       ],
       "set": {
@@ -538,6 +566,7 @@
       "caption_out": 15
     },
     {
+      "id": "credits",
       "seconds": 7,
       "clock": [
         356,
@@ -546,21 +575,21 @@
       "camera": [
         {
           "center": [
-            -121.85,
-            40.8
+            -120.8,
+            40.45
           ],
-          "zoom": 7.5,
-          "pitch": 34,
-          "bearing": -8
+          "zoom": 8.5,
+          "pitch": 37,
+          "bearing": -9
         },
         {
           "center": [
-            -121.7,
-            40.7
+            -121.0,
+            40.55
           ],
-          "zoom": 7.2,
+          "zoom": 8.0,
           "pitch": 38,
-          "bearing": -8
+          "bearing": -9
         }
       ],
       "fade": {

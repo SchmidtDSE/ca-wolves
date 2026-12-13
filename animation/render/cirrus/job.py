@@ -5,14 +5,28 @@
     armadactl -c cirrus submit animation/render/cirrus/<jobset>.yaml
 
 REF is the ca-wolves commit to render. The job runs render-job.sh from that
-commit in the Playwright image. Its outputs go to the bucket ca-wolves-film on
-the cirrus RustFS under films/<storyboard name>/<REF>/. The job holds no key:
-this script signs one PUT URL per output with the rclone remote `mirror`
-(~/.config/rclone/rclone.conf), valid for --hours. The URLs sit in the job file,
-which is not committed.
+commit in the Playwright image. Its film and log go to the bucket ca-wolves-film
+on the cirrus RustFS under films/<storyboard name>/<REF>/.
+
+Finished shots are kept in the same bucket as the scene cache,
+films/<storyboard name>/shots/<id>-<fingerprint>.tar (record.py, Scene cache).
+This script plans the shots of the storyboard at REF and checks the bucket: the
+job downloads the shots already there and renders only the rest, uploading each
+as soon as it is done, so an evicted job loses at most the shots in progress.
+
+The job holds no key. This script signs one URL per object with the rclone
+remote `mirror` (~/.config/rclone/rclone.conf), valid for --hours. The URLs sit
+in the job file, which is not committed.
 """
 import argparse
+import json
+import subprocess
+import sys
 from pathlib import Path
+
+ANIM = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ANIM / "render"))
+import record  # noqa: E402
 
 IMAGE = "mcr.microsoft.com/playwright/python:v1.66.0-noble"
 ENDPOINT = "https://s3.carlboettiger.info"   # the cirrus RustFS
@@ -27,8 +41,9 @@ ap.add_argument("--storyboard", default="storyboards/fire-season.json")
 ap.add_argument("--hours", type=int, default=24, help="how long the upload URLs stay valid")
 ap.add_argument("--workers", type=int, default=16)
 ap.add_argument("--node", help="kubernetes.io/hostname to pin the job to")
+ap.add_argument("--cpu", type=int, help="CPU request; default 2 per worker")
 a = ap.parse_args()
-WORKERS, CPU, MEM = a.workers, 2 * a.workers, f"{max(8, round(1.5 * a.workers))}Gi"
+WORKERS, CPU, MEM = a.workers, a.cpu or 2 * a.workers, f"{max(8, round(1.5 * a.workers))}Gi"
 name = Path(a.storyboard).stem
 jobset = f"film-{name}-{a.ref[:7]}-w{a.workers}"
 prefix = f"films/{name}/{a.ref[:7]}"
@@ -53,9 +68,34 @@ def signer():
 s3 = signer()
 put = lambda key: s3.generate_presigned_url("put_object", Params={"Bucket": BUCKET, "Key": f"{prefix}/{key}"},
                                             ExpiresIn=a.hours * 3600)
+get = lambda key: s3.generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": key},
+                                            ExpiresIn=a.hours * 3600)
+
+
+def exists(key):
+    try:
+        s3.head_object(Bucket=BUCKET, Key=key)
+        return True
+    except s3.exceptions.ClientError:
+        return False
+
+
+# The shots of the storyboard as committed at REF, at full size.
+shots = record.plan_shots_at(ANIM, a.ref, a.storyboard)
+plan = []
+for s in shots:
+    key = f"films/{name}/shots/{s['key']}.tar"
+    if exists(key):
+        plan.append({"key": s["key"], "get": get(key)})
+    else:
+        plan.append({"key": s["key"], "put": s3.generate_presigned_url(
+            "put_object", Params={"Bucket": BUCKET, "Key": key}, ExpiresIn=a.hours * 3600)})
+todo = [p["key"] for p in plan if "put" in p]
+print(f"{len(shots) - len(todo)} shots cached, {len(todo)} to render: {', '.join(todo) or 'none'}")
+
 env = {"REF": a.ref, "STORYBOARD": a.storyboard, "WORKERS": WORKERS, "RECORD_BROWSER_MB": 1200,
-       "FILM_URL": put("film.mp4"), "LOG_URL": put("render.log"), "FRAMES_URL": put("frames.tar")}
-lines = [f'            - {{name: {k}, value: "{v}"}}' for k, v in env.items()]
+       "FILM_URL": put("film.mp4"), "LOG_URL": put("render.log"), "SHOTS": json.dumps(plan)}
+lines = [f'            - {{name: {k}, value: {json.dumps(str(v))}}}' for k, v in env.items()]
 lines.append("            - name: NODE_NAME\n              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}")
 node = f"kubernetes.io/hostname: {a.node}" if a.node else ""
 spec = f"""queue: cboettig

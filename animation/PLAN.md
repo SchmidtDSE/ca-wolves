@@ -68,3 +68,21 @@ The 1080p film is rendered by one Armada job on cirrus (`animation/render/cirrus
 (film.mp4, render.log, frames.tar) in the bucket `ca-wolves-film` on the cirrus
 RustFS (https://s3.carlboettiger.info), valid for 24 hours. An evicted job
 starts over.
+
+## Scene cache
+
+Each shot of a storyboard has an `id` and a fingerprint: a hash of its planned
+frames (camera, clock, captions and the film state it inherits), the frame size,
+the page's query string and the git blob ids of `index.html`, `data/` and
+`analysis/`. `record.py --cache DIR` copies finished shots from DIR and stores
+each new shot there as soon as its last frame is drawn. On cirrus the cache is
+`films/<storyboard>/shots/<id>-<fingerprint>.tar` in the `ca-wolves-film` bucket:
+`job.py` signs downloads for cached shots and uploads for the rest, so an edit
+re-renders only the shots it changes, and an evicted job loses only the shots in
+progress. `seed_cache.py REF FRAMES_DIR` loads the frames of a finished render.
+
+A shot with `"join": "fade"` crossfades over `join_seconds` (default 0.5) with
+the end of the shot before it, which shortens the film by that much. Shots that
+start where the previous one ends need no fade. Map tiles fetched over the
+network are not in the fingerprint, so a change to a tile source needs the
+affected shots' cache entries deleted by hand.
