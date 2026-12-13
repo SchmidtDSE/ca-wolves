@@ -138,39 +138,65 @@ def plan_frames(board, fps):
 CHUNK = 10   # frames a worker takes from the queue at a time
 
 
+MAX_TRIES = 3  # attempts at a run of frames before a worker gives it up
+
+
+async def open_page(p, wid, url, size, scale):
+    browser = await p.chromium.launch(args=CHROME_ARGS)
+    # The viewport is always the film's size, so the camera frames the same
+    # area; a preview renders fewer pixels through the device scale factor.
+    page = await browser.new_page(viewport={"width": size[0], "height": size[1]},
+                                  device_scale_factor=scale)
+    page.on("pageerror", lambda e: print(f"[w{wid}] pageerror: {e}"))
+    # Software WebGL takes well over Playwright's 30 s default on steep terrain shots.
+    page.set_default_timeout(600_000)
+    await page.goto(url, wait_until="load")
+    await page.evaluate("window.anim.ready")
+    return browser, page
+
+
 async def worker(wid, url, frames, queue, progress, out, size, scale):
+    """Render runs of frames from the queue. A run that fails (a timed-out
+    screenshot, a crashed browser) goes back on the queue, up to MAX_TRIES
+    times, and the worker starts a fresh browser."""
     async with async_playwright() as p:
-        browser = await p.chromium.launch(args=CHROME_ARGS)
-        # The viewport is always the film's size, so the camera frames the same
-        # area; a preview renders fewer pixels through the device scale factor.
-        page = await browser.new_page(viewport={"width": size[0], "height": size[1]},
-                                      device_scale_factor=scale)
-        page.on("pageerror", lambda e: print(f"[w{wid}] pageerror: {e}"))
-        # Software WebGL takes well over Playwright's 30 s default on steep terrain shots.
-        page.set_default_timeout(600_000)
-        await page.goto(url, wait_until="load")
-        await page.evaluate("window.anim.ready")
-        current_filter = "unset"
+        browser = page = None
         while not queue.empty():
-            for i in queue.get_nowait():
-                f = frames[i]
-                path = out / f"{i:05d}.jpg"
-                if path.exists():
-                    continue
-                if json.dumps(f["filter"]) != current_filter:
-                    await page.evaluate("f => window.anim.setFilter(f || {species: ['E','M','P'], herds: null})", f["filter"])
-                    current_filter = json.dumps(f["filter"])
-                await page.evaluate(
-                    """f => { window.anim.setState(f.state); window.anim.setTrail(f.trail); window.anim.setWolfTrail(f.wolfTrail);
-                              window.anim.jumpTo(f.cam); window.anim.setTime(f.t); window.anim.setCaption(f.caption, f.op); }""", f)
-                await page.evaluate("window.anim.frameReady()")
-                await page.screenshot(path=str(path), type="jpeg", quality=93)
-                progress["done"] += 1
-                if progress["done"] % 50 == 0:
-                    d, el = progress["done"], time.time() - progress["t0"]
-                    print(f"{d}/{progress['n']} frames, {el / d:.1f} s per frame overall, "
-                          f"about {(progress['n'] - d) * el / d / 60:.0f} min left", flush=True)
-        await browser.close()
+            run, tries = queue.get_nowait()
+            try:
+                if page is None:
+                    browser, page = await open_page(p, wid, url, size, scale)
+                    current_filter = "unset"
+                for i in run:
+                    f = frames[i]
+                    path = out / f"{i:05d}.jpg"
+                    if path.exists():
+                        continue
+                    if json.dumps(f["filter"]) != current_filter:
+                        await page.evaluate("f => window.anim.setFilter(f || {species: ['E','M','P'], herds: null})", f["filter"])
+                        current_filter = json.dumps(f["filter"])
+                    await page.evaluate(
+                        """f => { window.anim.setState(f.state); window.anim.setTrail(f.trail); window.anim.setWolfTrail(f.wolfTrail);
+                                  window.anim.jumpTo(f.cam); window.anim.setTime(f.t); window.anim.setCaption(f.caption, f.op); }""", f)
+                    await page.evaluate("window.anim.frameReady()")
+                    await page.screenshot(path=str(path), type="jpeg", quality=93)
+                    progress["done"] += 1
+                    if progress["done"] % 50 == 0:
+                        d, el = progress["done"], time.time() - progress["t0"]
+                        print(f"{d}/{progress['n']} frames, {el / d:.1f} s per frame overall, "
+                              f"about {(progress['n'] - d) * el / d / 60:.0f} min left", flush=True)
+            except Exception as e:
+                msg = str(e).splitlines()[0] if str(e) else type(e).__name__
+                print(f"[w{wid}] frames {run[0]}-{run[-1]}, try {tries + 1}: {msg}", flush=True)
+                if tries + 1 < MAX_TRIES:
+                    queue.put_nowait((run, tries + 1))
+                try:
+                    await browser.close()
+                except Exception:
+                    pass
+                browser = page = None
+        if browser:
+            await browser.close()
 
 
 def encode(frames_dir, fps, out_mp4):
@@ -227,7 +253,7 @@ async def main():
     # on slow frames does not hold up the end while the others sit idle.
     queue = asyncio.Queue()
     for k in range(0, n, CHUNK):
-        queue.put_nowait(todo[k:k + CHUNK])
+        queue.put_nowait((todo[k:k + CHUNK], 0))
     progress = {"done": 0, "n": n, "t0": time.time()}
     print(f"{n} of {len(frames)} frames at {fps} fps, {round(size[0] * scale)}x{round(size[1] * scale)}, {w} workers")
     t0 = time.time()
@@ -235,6 +261,9 @@ async def main():
         await asyncio.gather(*[worker(i, url, frames, queue, progress, out / "frames", size, scale)
                                for i in range(w)])
     print(f"rendered in {time.time() - t0:.0f} s")
+    missing = [i for i in todo if not (out / "frames" / f"{i:05d}.jpg").exists()]
+    if missing:
+        raise SystemExit(f"{len(missing)} frames failed {MAX_TRIES} times, first {missing[:10]}")
     if args.frames:
         return
     encode(out / "frames", fps, out / "film.mp4")
