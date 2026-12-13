@@ -30,14 +30,14 @@ animation folder first, for example:
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import time
 from pathlib import Path
-
-from playwright.async_api import async_playwright
 
 CHROME_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
                "--ignore-gpu-blocklist"]
@@ -135,6 +135,109 @@ def plan_frames(board, fps):
     return frames
 
 
+# ── Scene cache ──────────────────────────────────────────────────────────────
+# Frames depend only on their planned values, the frame size and the page, so a
+# shot whose fingerprint is unchanged need not be rendered again. A shot's
+# fingerprint hashes its planned frames (which carry the state inherited from
+# earlier shots), the size and scale, and the git blob ids of the page and its
+# local data. Map tiles fetched over the network are not part of it.
+PAGE_PATHS = ["index.html", "data", "analysis"]
+
+
+def page_hash(anim_dir, ref=None):
+    """Hash of the page and its local data: git blob ids of the files at REF, or
+    of the working tree (tracked files, uncommitted changes included) when REF
+    is None. The two agree for a clean checkout of REF."""
+    git = ["git", "-C", str(anim_dir)]
+    run = lambda *a: subprocess.run(git + list(a), check=True, capture_output=True, text=True).stdout
+    if ref:
+        pairs = [(l.split("\t", 1)[1], l.split()[2]) for l in run("ls-tree", "-r", ref, "--", *PAGE_PATHS).splitlines()]
+    else:
+        files = run("ls-files", "--", *PAGE_PATHS).split()
+        pairs = list(zip(files, run("hash-object", "--", *files).split()))
+    tree = "".join(f"{h} {f}\n" for f, h in sorted(pairs))
+    return hashlib.sha256(tree.encode()).hexdigest()[:16]
+
+
+def plan_shots(board, frames, fps, size, scale, page):
+    # The page's query string changes what is drawn, so it is hashed too.
+    """One entry per shot: id, the range of its frames, fingerprint, cache key."""
+    shots, a = [], 0
+    for k, shot in enumerate(board["shots"]):
+        n = round(shot["seconds"] * fps)
+        body = json.dumps({"frames": frames[a:a + n], "fps": fps, "size": size, "scale": scale,
+                           "page": page, "query": board.get("query")}, sort_keys=True)
+        fp = hashlib.sha256(body.encode()).hexdigest()[:12]
+        sid = shot.get("id", f"shot{k:02d}")
+        shots.append({"id": sid, "start": a, "n": n, "fp": fp, "key": f"{sid}-{fp}",
+                      "join": shot.get("join"), "join_seconds": shot.get("join_seconds", 0.5)})
+        a += n
+    return shots
+
+
+def plan_shots_at(anim_dir, ref, storyboard, scale=1.0):
+    """The full-size shots of STORYBOARD as committed at REF (a path under animation/)."""
+    board = json.loads(subprocess.run(["git", "-C", str(anim_dir), "show", f"{ref}:./{storyboard}"],
+                                      check=True, capture_output=True, text=True).stdout)
+    fps, size = board.get("fps", 30), (board.get("width", 1920), board.get("height", 1080))
+    return plan_shots(board, plan_frames(board, fps), fps, size, scale, page_hash(anim_dir, ref))
+
+
+def restore_shot(shot, cache, frames_dir):
+    """Copy a finished shot from the cache into the film's frames, if it is there."""
+    d = cache / shot["key"]
+    if not (d / "DONE").exists():
+        return False
+    for j in range(shot["n"]):
+        dst = frames_dir / f"{shot['start'] + j:05d}.jpg"
+        if not dst.exists():
+            shutil.copyfile(d / f"{j:05d}.jpg", dst)
+    return True
+
+
+def store_shot(shot, cache, frames_dir):
+    d = cache / shot["key"]
+    d.mkdir(parents=True, exist_ok=True)
+    for j in range(shot["n"]):
+        shutil.copyfile(frames_dir / f"{shot['start'] + j:05d}.jpg", d / f"{j:05d}.jpg")
+    (d / "DONE").write_text(json.dumps(shot))
+    return d
+
+
+def join_frames(shots, frames_dir, joined_dir):
+    """Frame sequence of the film. A shot with "join": "fade" overlaps the end of
+    the shot before it by join_seconds, blending the two, so the film is that
+    much shorter. Without fades the frames are used as rendered."""
+    if not any(s["join"] == "fade" for s in shots[1:]):
+        return frames_dir
+    from PIL import Image
+    fps_n = lambda s: max(1, round(s["join_seconds"] * shots_fps))
+    shutil.rmtree(joined_dir, ignore_errors=True)
+    joined_dir.mkdir(parents=True)
+    seq = []   # source frame paths, or (a, b, alpha) blends
+    for k, s in enumerate(shots):
+        own = [frames_dir / f"{s['start'] + j:05d}.jpg" for j in range(s["n"])]
+        if k and s["join"] == "fade":
+            m = min(fps_n(s), s["n"], len(seq))
+            tail = seq[-m:]
+            del seq[-m:]
+            seq += [(tail[j], own[j], (j + 1) / (m + 1)) for j in range(m)]
+            own = own[m:]
+        seq += own
+    for j, item in enumerate(seq):
+        dst = joined_dir / f"{j:05d}.jpg"
+        if isinstance(item, tuple):
+            a, b, w = item
+            a = a[1] if isinstance(a, tuple) else a   # a blend never overlaps a blend
+            Image.blend(Image.open(a).convert("RGB"), Image.open(b).convert("RGB"), w).save(dst, quality=93)
+        else:
+            os.link(item, dst)
+    return joined_dir
+
+
+shots_fps = 30
+
+
 CHUNK = 10   # frames a worker takes from the queue at a time
 
 
@@ -155,10 +258,11 @@ async def open_page(p, wid, url, size, scale):
     return browser, page
 
 
-async def worker(wid, url, frames, queue, progress, out, size, scale):
+async def worker(wid, url, frames, queue, progress, out, size, scale, on_frame=None):
     """Render runs of frames from the queue. A run that fails (a timed-out
     screenshot, a crashed browser) goes back on the queue, up to MAX_TRIES
     times, and the worker starts a fresh browser."""
+    from playwright.async_api import async_playwright
     async with async_playwright() as p:
         browser = page = None
         while not queue.empty():
@@ -181,6 +285,8 @@ async def worker(wid, url, frames, queue, progress, out, size, scale):
                     await page.evaluate("window.anim.frameReady()")
                     await page.screenshot(path=str(path), type="jpeg", quality=93)
                     progress["done"] += 1
+                    if on_frame:
+                        on_frame(i)
                     if progress["done"] % 50 == 0:
                         d, el = progress["done"], time.time() - progress["t0"]
                         print(f"{d}/{progress['n']} frames, {el / d:.1f} s per frame overall, "
@@ -219,6 +325,9 @@ async def main():
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--frames", help="render only these frame numbers, e.g. 135,400; no video")
     ap.add_argument("--resume", action="store_true", help="skip frames already in OUT_DIR/frames")
+    ap.add_argument("--cache", help="scene cache directory: reuse finished shots, store new ones")
+    ap.add_argument("--on-shot", help="shell command run when a shot is stored; {} is its cache directory")
+    ap.add_argument("--plan-shots", action="store_true", help="print the shots and their cache keys as JSON, then exit")
     ap.add_argument("--dedicated", action="store_true",
                     help="the container runs only this render, so workers may use all its free memory")
     args = ap.parse_args()
@@ -230,6 +339,12 @@ async def main():
     if args.preview:
         fps, scale = 15, 0.5
     frames = plan_frames(board, fps)
+    global shots_fps
+    shots_fps = fps
+    shots = plan_shots(board, frames, fps, size, scale, page_hash(Path(__file__).resolve().parent.parent))
+    if args.plan_shots:
+        print(json.dumps(shots, indent=1))
+        return
     out = Path(args.out)
     (out / "frames").mkdir(parents=True, exist_ok=True)
     (out / "plan.json").write_text(json.dumps({"fps": fps, "size": size, "scale": scale,
@@ -237,7 +352,38 @@ async def main():
     url = args.base + board.get("query", "?capture=1")
 
     todo = [int(x) for x in args.frames.split(",")] if args.frames else list(range(len(frames)))
-    if args.resume:
+    cache = Path(args.cache) if args.cache else None
+    hooks = []
+    on_frame = None
+    if cache:
+        left = {}
+        shot_of = {}
+        for s in shots:
+            if restore_shot(s, cache, out / "frames"):
+                print(f"shot {s['key']}: from the cache")
+                continue
+            for i in range(s["start"], s["start"] + s["n"]):
+                shot_of[i] = s
+            left[s["key"]] = sum(not (out / "frames" / f"{i:05d}.jpg").exists()
+                                 for i in range(s["start"], s["start"] + s["n"]))
+
+        def finish(s):
+            d = store_shot(s, cache, out / "frames")
+            print(f"shot {s['key']}: stored", flush=True)
+            if args.on_shot:
+                hooks.append(asyncio.ensure_future(asyncio.create_subprocess_shell(
+                    args.on_shot.replace("{}", str(d)))))
+
+        def on_frame(i):
+            s = shot_of.get(i)
+            if s:
+                left[s["key"]] -= 1
+                if left[s["key"]] == 0:
+                    finish(s)
+        for s in shots:   # shots already complete on disk, e.g. after --resume
+            if left.get(s["key"]) == 0:
+                finish(s)
+    if args.resume or cache:
         todo = [i for i in todo if not (out / "frames" / f"{i:05d}.jpg").exists()]
     n = len(todo)
     w = max(1, min(args.workers, n))
@@ -258,15 +404,18 @@ async def main():
     print(f"{n} of {len(frames)} frames at {fps} fps, {round(size[0] * scale)}x{round(size[1] * scale)}, {w} workers")
     t0 = time.time()
     if n:
-        await asyncio.gather(*[worker(i, url, frames, queue, progress, out / "frames", size, scale)
+        await asyncio.gather(*[worker(i, url, frames, queue, progress, out / "frames", size, scale, on_frame)
                                for i in range(w)])
     print(f"rendered in {time.time() - t0:.0f} s")
     missing = [i for i in todo if not (out / "frames" / f"{i:05d}.jpg").exists()]
     if missing:
         raise SystemExit(f"{len(missing)} frames failed {MAX_TRIES} times, first {missing[:10]}")
+    for h in hooks:
+        proc = await h
+        await proc.wait()
     if args.frames:
         return
-    encode(out / "frames", fps, out / "film.mp4")
+    encode(join_frames(shots, out / "frames", out / "joined"), fps, out / "film.mp4")
     print(f"wrote {out / 'film.mp4'}")
 
 
