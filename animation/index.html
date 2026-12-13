@@ -551,6 +551,7 @@ const HABITAT_TILES = 'https://duckdb-mcp.nrp-nautilus.io/tiles/hex/8db3aaf8086b
 const CONSERVED = 'https://s3-west.nrp-nautilus.io/public-ca30x30/conserved-areas-terrestrial-2025.pmtiles';
 const CONSERVED_LAYER = 'conserved-areas-terrestrial-2025';
 const EASE = '#7fb2ff', FEE = '#8fe3c8';
+const REGION_COUNTIES = ['Siskiyou', 'Modoc', 'Shasta', 'Lassen', 'Plumas', 'Tehama', 'Trinity'];
 let cwhr = {};              // whrnum -> { name, group, color, ca, gap }
 let burnedRows = [], consRows = [];
 const GRID_K = { 4: 5, 5: 7, 6: 10, 7: 14, 8: 20, 9: 26, 10: 30 };
@@ -615,7 +616,10 @@ function addFilmLayers() {
     layout: { visibility: 'none' },
     paint: { 'fill-color': colors, 'fill-opacity': 0, 'fill-antialias': false } });
   map.addSource('conserved', { type: 'vector', url: `pmtiles://${CONSERVED}` });
-  const gap12 = ['in', ['get', 'reGAP'], ['literal', [1, 2]]];
+  // Only units in the seven counties of the habitat analysis, so every outline
+  // drawn has its habitat filled and counted in the panel.
+  const gap12 = ['all', ['in', ['get', 'reGAP'], ['literal', [1, 2]]],
+    ['in', ['get', 'CA_Count_1'], ['literal', REGION_COUNTIES]]];
   const consColor = ['case', ['==', ['get', 'Easement'], 1], EASE, FEE];
   map.addLayer({ id: 'conserved-fill', type: 'fill', source: 'conserved', 'source-layer': CONSERVED_LAYER,
     filter: gap12, layout: { visibility: 'none' },

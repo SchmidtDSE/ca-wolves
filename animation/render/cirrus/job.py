@@ -27,8 +27,9 @@ ap.add_argument("--storyboard", default="storyboards/fire-season.json")
 ap.add_argument("--hours", type=int, default=24, help="how long the upload URLs stay valid")
 ap.add_argument("--workers", type=int, default=16)
 ap.add_argument("--node", help="kubernetes.io/hostname to pin the job to")
+ap.add_argument("--cpu", type=int, help="CPU request; default 2 per worker")
 a = ap.parse_args()
-WORKERS, CPU, MEM = a.workers, 2 * a.workers, f"{max(8, round(1.5 * a.workers))}Gi"
+WORKERS, CPU, MEM = a.workers, a.cpu or 2 * a.workers, f"{max(8, round(1.5 * a.workers))}Gi"
 name = Path(a.storyboard).stem
 jobset = f"film-{name}-{a.ref[:7]}-w{a.workers}"
 prefix = f"films/{name}/{a.ref[:7]}"
