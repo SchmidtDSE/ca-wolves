@@ -1,0 +1,53 @@
+whrnum,name,fee_acres,easement_acres,statewide_gap12_pct
+36,Montane Hardwood,239450,3525,20.4
+34,Montane Chaparral,228224,114,32.1
+3,Annual Grassland,139177,77557,15.2
+14,Douglas Fir,204948,87,16.8
+58,White Fir,173334,366,26.3
+39,Perennial Grassland,136524,2008,30.8
+27,Klamath Mixed Conifer,130881,45,16.8
+50,Sagebrush,102644,13290,22.8
+6,Barren,112207,491,51.6
+45,Red Fir,107715,42,47.6
+51,Sierran Mixed Conifer,93908,4632,20.2
+32,Mixed Chaparral,59814,4334,31.1
+42,Ponderosa Pine,60275,1651,10.0
+28,Lacustrine,52236,8666,23.7
+9,Blue Oak Woodland,27710,27866,10.3
+35,Montane Hardwood-Conifer,53513,584,15.5
+26,Juniper,44621,2858,17.2
+48,Subalpine Conifer,46210,0,85.6
+7,Bitterbrush,42435,2376,13.5
+30,Low Sage,35847,1883,14.1
+59,Wet Meadow,25876,9960,42.7
+20,Eastside Pine,29860,553,8.5
+71,Irrigated Hayfield,19274,9375,4.2
+8,Blue Oak-Foothill Pine,18178,7338,9.4
+29,Lodgepole Pine,24794,83,71.0
+66,Dryland Grain Crops,18104,718,7.2
+22,Fresh Emergent Wetland,7812,7612,51.7
+37,Montane Riparian,13043,794,43.9
+60,Cropland,8341,5086,5.6
+24,Jeffrey Pine,11007,270,36.1
+72,Pasture,5418,3463,5.1
+56,Valley Foothill Riparian,5975,2730,20.5
+11,Closed-Cone Pine-Cypress,6407,26,30.2
+43,Riverine,5331,899,18.7
+4,Alkali Desert Scrub,4586,438,19.7
+70,Irrigated Row and Field Crops,3898,185,3.0
+5,Aspen,2207,21,29.6
+53,Urban,1076,229,0.9
+1,Alpine-Dwarf Shrub,1276,0,80.0
+67,Deciduous Orchard,154,743,0.8
+12,Chamise-Redshank Chaparral,711,0,26.6
+69,Irrigated Grain Crops,104,522,1.4
+55,Valley Oak Woodland,256,194,10.5
+17,Desert Scrub,271,0,50.2
+0,none,256,13,6.6
+10,Coastal Oak Woodland,154,66,22.1
+78,Rice,0,140,2.3
+68,Evergreen Orchard,67,53,0.8
+13,Coastal Scrub,25,0,26.6
+75,Vineyard,0,11,0.7
+77,Eucalyptus,0,9,11.7
+49,Saline Emergent Wetland,3,0,37.5

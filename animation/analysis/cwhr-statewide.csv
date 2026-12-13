@@ -1,0 +1,64 @@
+whrnum,name,group,color,ca_acres,gap12_acres,gap12_pct
+0,none,,#000000,75573,4962,6.6
+1,Alpine-Dwarf Shrub,Shrub,#76542C,71402,57141,80.0
+3,Annual Grassland,Herbaceous,#827820,10491873,1596965,15.2
+4,Alkali Desert Scrub,Desert Shrub,#825D31,1926980,380082,19.7
+5,Aspen,Hardwood Forest,#517A28,64178,18986,29.6
+6,Barren,Barren/Other,#8C8C8C,3132987,1617394,51.6
+7,Bitterbrush,Shrub,#8E6636,434883,58729,13.5
+8,Blue Oak-Foothill Pine,Hardwood Woodland,#5B892D,876428,82399,9.4
+9,Blue Oak Woodland,Hardwood Woodland,#669932,3337167,344416,10.3
+10,Coastal Oak Woodland,Hardwood Woodland,#70A838,1349083,298359,22.1
+11,Closed-Cone Pine-Cypress,Conifer Forest,#267E24,184502,55766,30.2
+12,Chamise-Redshank Chaparral,Shrub,#9B6E3A,1228878,326807,26.6
+13,Coastal Scrub,Shrub,#A7773F,1884650,500471,26.6
+14,Douglas Fir,Conifer Forest,#298927,2771458,466757,16.8
+15,Desert Riparian,Desert Woodland,#B38044,150863,25033,16.6
+17,Desert Scrub,Desert Shrub,#BB894D,18033416,9046666,50.2
+18,Desert Succulent Shrub,Desert Shrub,#C09159,184443,68603,37.2
+19,Desert Wash,Desert Shrub,#C59966,1342159,878694,65.5
+20,Eastside Pine,Conifer Forest,#2D952B,607468,51412,8.5
+21,Estuarine,Water,#24537E,169022,45448,26.9
+22,Fresh Emergent Wetland,Wetland,#A39628,427675,221184,51.7
+24,Jeffrey Pine,Conifer Forest,#30A02E,358465,129294,36.1
+25,Joshua Tree,Desert Woodland,#7AB73D,927729,585225,63.1
+26,Juniper,Conifer Woodland,#34AB31,1673960,288685,17.2
+27,Klamath Mixed Conifer,Conifer Forest,#37B635,1124691,188543,16.8
+28,Lacustrine,Water,#306DA6,1222593,289695,23.7
+29,Lodgepole Pine,Conifer Forest,#3BC238,796016,565481,71.0
+30,Low Sage,Shrub,#C9A172,449793,63575,14.1
+32,Mixed Chaparral,Shrub,#CEA97E,5340516,1661239,31.1
+34,Montane Chaparral,Shrub,#D3B18B,1521090,488284,32.1
+35,Montane Hardwood-Conifer,Conifer Forest,#43C741,1860579,288446,15.5
+36,Montane Hardwood,Hardwood Forest,#84C147,5023406,1024904,20.4
+37,Montane Riparian,Hardwood Forest,#8EC656,257839,113186,43.9
+39,Perennial Grassland,Herbaceous,#C3B530,727067,223703,30.8
+40,Pinyon-Juniper,Conifer Woodland,#4FCB4C,1396441,729866,52.3
+41,Palm Oasis,Desert Woodland,#99CC65,894,449,50.2
+42,Ponderosa Pine,Conifer Forest,#5ACE57,1846016,183998,10.0
+43,Riverine,Water,#4187C7,219684,40999,18.7
+44,Redwood,Conifer Forest,#65D163,1183832,284322,24.0
+45,Red Fir,Conifer Forest,#70D56E,649113,309235,47.6
+48,Subalpine Conifer,Conifer Forest,#7BD879,636381,545023,85.6
+49,Saline Emergent Wetland,Wetland,#D2C44B,148998,55802,37.5
+50,Sagebrush,Shrub,#D7BA97,2408676,548414,22.8
+51,Sierran Mixed Conifer,Conifer Forest,#86DB85,4594282,929981,20.2
+53,Urban,Urban,#861C1C,5177546,48802,0.9
+55,Valley Oak Woodland,Hardwood Woodland,#A3D175,96345,10158,10.5
+56,Valley Foothill Riparian,Hardwood Woodland,#ADD684,504448,103659,20.5
+57,Water,Water,#68A0D3,238772,22449,9.4
+58,White Fir,Conifer Forest,#91DE90,902467,237169,26.3
+59,Wet Meadow,Wetland,#DACF6C,298928,127493,42.7
+60,Cropland,Agriculture,#8E4F14,553729,31268,5.6
+61,Orchard - Vineyard,Agriculture,#A25A17,1328,37,2.8
+66,Dryland Grain Crops,Agriculture,#B6651A,428942,30956,7.2
+67,Deciduous Orchard,Agriculture,#CA701C,3402290,25909,0.8
+68,Evergreen Orchard,Agriculture,#DE7B1F,464786,3931,0.8
+69,Irrigated Grain Crops,Agriculture,#E18632,924271,13084,1.4
+70,Irrigated Row and Field Crops,Agriculture,#E49246,1606244,48092,3.0
+71,Irrigated Hayfield,Agriculture,#E79E5A,2058482,86157,4.2
+72,Pasture,Herbaceous,#E2D98C,325065,16544,5.1
+75,Vineyard,Agriculture,#EAA96E,892209,5967,0.7
+77,Eucalyptus,Hardwood Woodland,#B7DB93,30802,3604,11.7
+78,Rice,Agriculture,#EDB582,574659,12970,2.3
+79,Marine,Water,#90B9DE,63428,6403,10.1
