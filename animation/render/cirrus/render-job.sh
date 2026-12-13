@@ -14,6 +14,8 @@ trap upload_log EXIT
 
 echo "node $NODE_NAME, $(grep -m1 'model name' /proc/cpuinfo), $(nproc --all) cores"
 apt-get update -qq && apt-get install -y -qq ffmpeg git curl > /dev/null
+# The image has the browsers but not the Python package; pin it to the image version.
+pip install -q --break-system-packages playwright==1.66.0
 git clone -q "$REPO" /work/repo && git -C /work/repo checkout -q "$REF"
 echo "repo $REF"
 
