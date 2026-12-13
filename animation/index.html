@@ -129,6 +129,8 @@ observed. Only some wolves are collared.</div>
  *                     years mode: t is days since 1 January 2000
  *   capture=1         no autoplay and no controls; frames are driven by window.anim
  *   tour=1            start the tour (storyboards/fire-season.json) on load
+ *   daily=modis       daily satellite imagery for the date on the clock, from
+ *                     NASA GIBS (modis: Terra from 2000; viirs: Suomi NPP from 2012)
  */
 const P = new URLSearchParams(location.search);
 const CAPTURE = P.has('capture');
@@ -800,6 +802,7 @@ function render(t) {
   map.getSource('heads').setData(fc(heads));
   map.getSource('pinch').setData(pinchData(heads));
   updateFires(T);
+  updateDaily(T);
   const wd = wolfData(T);
   map.getSource('wolf-cells').setData(wd.cells);
   map.getSource('wolf-trails').setData(wd.trails);
@@ -812,6 +815,47 @@ function render(t) {
   }).join('') + (wd.now
     ? `<div>Collared wolves <span style="opacity:.6">${wd.now} reporting</span><i style="color:${rgba(WOLF, 1)};background:${rgba(WOLF, 1)}"></i></div>`
     : '');
+}
+
+// ── Daily imagery ─────────────────────────────────────────────────────────────
+// NASA GIBS serves each day's corrected-reflectance mosaic, with that day's
+// clouds and smoke, at about 250 m. Dates DAILY_STEP days apart crossfade, so
+// the clouds change smoothly rather than every day. The layer fades out between
+// zoom 7 and 9.5, where the Esri imagery below is much sharper.
+const DAILY = { modis: 'MODIS_Terra_CorrectedReflectance_TrueColor',
+                viirs: 'VIIRS_SNPP_CorrectedReflectance_TrueColor' }[P.get('daily')];
+const DAILY_STEP = 3;
+let dailyShown = {};   // date -> opacity set on its layer
+function dailyDate(t) {
+  // Season mode shows the 2021 fire season, so its imagery is from 2021.
+  const day = Math.floor(MODE === 'years' ? t : t + FIRE_YEAR);
+  return new Date(ORIGIN + day * DAY_MS).toISOString().slice(0, 10);
+}
+function updateDaily(t) {
+  if (!DAILY) return;
+  const d0 = Math.floor(t / DAILY_STEP) * DAILY_STEP;
+  const f = Math.round(100 * (t - d0) / DAILY_STEP) / 100;
+  const want = { [dailyDate(d0)]: 1, [dailyDate(d0 + DAILY_STEP)]: f };
+  for (const date of Object.keys(dailyShown)) {
+    if (!(date in want)) { map.removeLayer(`daily-${date}`); map.removeSource(`daily-${date}`); delete dailyShown[date]; }
+  }
+  for (const [date, a] of Object.entries(want)) {
+    if (!(date in dailyShown)) {
+      map.addSource(`daily-${date}`, { type: 'raster', tileSize: 256, maxzoom: 9,
+        tiles: [`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${DAILY}/default/${date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`],
+        attribution: 'Daily imagery: NASA GIBS' });
+      // The later date goes on top of the earlier one.
+      const above = Object.keys(dailyShown).filter(d => d > date).sort()[0];
+      map.addLayer({ id: `daily-${date}`, type: 'raster', source: `daily-${date}`,
+        paint: { 'raster-brightness-max': 0.7, 'raster-saturation': -0.15, 'raster-contrast': 0.05,
+                 'raster-fade-duration': 0 } }, above ? `daily-${above}` : 'hillshade');
+    }
+    if (dailyShown[date] !== a) {
+      map.setPaintProperty(`daily-${date}`, 'raster-opacity',
+        ['interpolate', ['linear'], ['zoom'], 7, a, 9.5, 0]);
+      dailyShown[date] = a;
+    }
+  }
 }
 
 let last = null;
