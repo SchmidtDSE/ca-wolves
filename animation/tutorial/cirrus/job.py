@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Write the Armada job file that records the GLEN tutorial on cirrus.
+
+    python3 animation/tutorial/cirrus/job.py REF [--gpu PRODUCT]
+    armadactl -c cirrus submit animation/tutorial/cirrus/<jobset>.yaml
+
+The job records the session in tutorial.json at commit REF on one GPU slice,
+then uploads the session (run.tar), a first cut of the film and its log to
+the bucket ca-wolves-film on the cirrus RustFS, under tutorial/<REF>/. Recut
+the film locally with compose.py after editing captions.json.
+
+The job holds no key: this script signs one upload URL per object with the
+rclone remote `mirror`, as render/cirrus/job.py does. The job file is not committed.
+"""
+import argparse
+import configparser
+import json
+from pathlib import Path
+
+import boto3
+from botocore.client import Config
+
+IMAGE = "mcr.microsoft.com/playwright/python:v1.66.0-noble"
+ENDPOINT, BUCKET, REMOTE = "https://s3.carlboettiger.info", "ca-wolves-film", "mirror"
+
+ap = argparse.ArgumentParser()
+ap.add_argument("ref")
+ap.add_argument("--gpu", default="Quadro-RTX-8000-SHARED")
+ap.add_argument("--hours", type=int, default=24)
+a = ap.parse_args()
+
+c = configparser.ConfigParser()
+c.read(Path.home() / ".config/rclone/rclone.conf")
+r = c[REMOTE]
+s3 = boto3.client("s3", endpoint_url=ENDPOINT, region_name=r.get("region", "us-east-1"),
+                  aws_access_key_id=r["access_key_id"], aws_secret_access_key=r["secret_access_key"],
+                  config=Config(signature_version="s3v4", s3={"addressing_style": "path"}))
+prefix = f"tutorial/{a.ref[:7]}"
+put = lambda key: s3.generate_presigned_url("put_object", Params={"Bucket": BUCKET, "Key": f"{prefix}/{key}"},
+                                            ExpiresIn=a.hours * 3600)
+jobset = f"tutorial-{a.ref[:7]}"
+boot = (f"apt-get update -qq && apt-get install -y -qq curl > /dev/null && "
+        f"curl -fsSL https://raw.githubusercontent.com/SchmidtDSE/ca-wolves/{a.ref}/animation/tutorial/cirrus/tutorial-job.sh"
+        f" -o /work/tutorial-job.sh && exec bash /work/tutorial-job.sh")
+env = {"REF": a.ref, "LOG_URL": put("record.log"), "RUN_URL": put("run.tar"), "FILM_URL": put("film.mp4"),
+       "NVIDIA_DRIVER_CAPABILITIES": "all"}
+lines = [f'            - {{name: {k}, value: {json.dumps(str(v))}}}' for k, v in env.items()]
+lines.append("            - name: NODE_NAME\n              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}")
+spec = f"""queue: cboettig
+jobSetId: {jobset}
+jobs:
+  - namespace: armada-jobs
+    priority: 1
+    labels: {{app: ca-wolves-film}}
+    podSpec:
+      restartPolicy: Never
+      priorityClassName: armada-default
+      runtimeClassName: nvidia
+      nodeSelector: {{nvidia.com/gpu.product: {a.gpu}}}
+      containers:
+        - name: record
+          image: {IMAGE}
+          command: ["bash", "-c", {boot!r}]
+          env:
+{chr(10).join(lines)}
+          resources:
+            requests: {{cpu: "4", memory: "8Gi", nvidia.com/gpu: "1"}}
+            limits:   {{cpu: "4", memory: "8Gi", nvidia.com/gpu: "1"}}
+          volumeMounts:
+            - {{name: work, mountPath: /work}}
+            - {{name: shm, mountPath: /dev/shm}}
+      volumes:
+        - {{name: work, emptyDir: {{sizeLimit: 30Gi}}}}
+        - {{name: shm, emptyDir: {{medium: Memory, sizeLimit: 2Gi}}}}
+"""
+out = Path(__file__).parent / f"{jobset}.yaml"
+out.write_text(spec)
+print(f"{out}\nresults: {REMOTE}:{BUCKET}/{prefix}/")

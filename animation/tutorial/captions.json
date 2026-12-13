@@ -1,0 +1,16 @@
+[
+  {"at": "intro", "after": 0.5, "for": 6, "text": "GLEN is a map app on a shared catalog of cloud-native data. This is its California wolf app."},
+  {"at": "panel", "after": 0.3, "for": 5, "text": "The View tab holds the basemaps, the globe and every layer in the catalog."},
+  {"at": "globe", "after": 0.3, "for": 5, "text": "The globe button turns the map into a 3D globe."},
+  {"at": "animate", "after": 0.3, "for": 9, "text": "Some layers move on a clock. GPS tracks of elk, mule deer and pronghorn from 1999 to 2024 play on one calendar year."},
+  {"at": "fires", "after": 0.3, "for": 5, "text": "These are CAL FIRE fire perimeters from 1878 to 2025."},
+  {"at": "ask:slider", "after": 0, "for": 6, "text": "The chat agent works the map with the same tools. Here it adds a slider on the fire year."},
+  {"at": "drag", "after": 0.5, "for": 7, "text": "The slider filters the perimeters as it moves."},
+  {"at": "ask:filter", "after": 0, "for": 7, "text": "The agent filters the layer to 2021 and queries the perimeters for the largest fires."},
+  {"at": "ask:habitat", "after": 0, "for": 7, "text": "Fires, habitat and conserved land share one H3 hexagon grid, so the agent joins them in one SQL query."},
+  {"at": "done:habitat", "after": 0, "for": 7, "text": "It publishes the result as a new hex layer, coloured by the habitat types that burned most."},
+  {"at": "zoom", "after": 0.5, "for": 7, "text": "The hex grid button shows the H3 cells under the map."},
+  {"at": "ask:conserved", "after": 0, "for": 7, "text": "The same grid gives the share of the burned habitat on 30x30 conserved land."},
+  {"at": "outro", "after": 0, "for": 6, "text": "The agent can also run the animation and move the camera."},
+  {"at": "end", "after": -6, "for": 6, "text": "GLEN is open source at github.com/SchmidtDSE/glen."}
+]
