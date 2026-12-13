@@ -59,3 +59,11 @@ types, 26 have less than 30% of their statewide area on GAP 1–2 land.
 - 2026-12-12: Deployed the years animation with wolf cells (PR #97).
 - 2026-12-12: Added the season clock from 1 January, wolf paths, the 2021 fires in season mode,
   film layers, habitat analysis and the storyboard. The preview render is in progress.
+
+## Full-size render on cirrus
+
+The 1080p film is rendered by one Armada job on cirrus (`animation/render/cirrus/`).
+`job.py REF` writes the job file; the job clones ca-wolves at REF, renders with 16
+workers, copies frames to MinIO every 5 minutes so an evicted job resumes, and
+uploads `film.mp4` to the `ca-wolves-film` bucket. The job needs the Secret
+`ca-wolves-minio` in `armada-jobs`, holding a key scoped to that bucket.

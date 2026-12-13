@@ -187,6 +187,9 @@ async def main():
     ap.add_argument("--base", default="http://localhost:8767/")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--frames", help="render only these frame numbers, e.g. 135,400; no video")
+    ap.add_argument("--resume", action="store_true", help="skip frames already in OUT_DIR/frames")
+    ap.add_argument("--dedicated", action="store_true",
+                    help="the container runs only this render, so workers may use all its free memory")
     args = ap.parse_args()
 
     board = json.loads(Path(args.storyboard).read_text())
@@ -203,20 +206,24 @@ async def main():
     url = args.base + board.get("query", "?capture=1")
 
     todo = [int(x) for x in args.frames.split(",")] if args.frames else list(range(len(frames)))
+    if args.resume:
+        todo = [i for i in todo if not (out / "frames" / f"{i:05d}.jpg").exists()]
     n = len(todo)
     w = max(1, min(args.workers, n))
+    share = 1 if args.dedicated else 2
     # The pod's memory is shared with other sessions, and an out-of-memory kill
     # takes all of them down. Use at most half of what is free.
     free = available_mb()
-    if free is not None and w * BROWSER_MB > free / 2:
+    if n and free is not None and w * BROWSER_MB > free / share:
         raise SystemExit(f"{w} workers need about {w * BROWSER_MB} MB; only {free:.0f} MB is free "
-                         f"in this container. Use --workers {max(1, int(free / 2 // BROWSER_MB))} "
+                         f"in this container. Use --workers {max(1, int(free / share // BROWSER_MB))} "
                          "or render on a cluster.")
     bounds = [round(i * n / w) for i in range(w + 1)]
     print(f"{n} of {len(frames)} frames at {fps} fps, {round(size[0] * scale)}x{round(size[1] * scale)}, {w} workers")
     t0 = time.time()
-    await asyncio.gather(*[worker(i, url, frames, todo[bounds[i]:bounds[i + 1]], out / "frames", size, scale)
-                           for i in range(w)])
+    if n:
+        await asyncio.gather(*[worker(i, url, frames, todo[bounds[i]:bounds[i + 1]], out / "frames", size, scale)
+                               for i in range(w)])
     print(f"rendered in {time.time() - t0:.0f} s")
     if args.frames:
         return
