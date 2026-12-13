@@ -48,8 +48,9 @@ ap.add_argument("--frames", help="test: render only these frames, e.g. 150-209,2
 a = ap.parse_args()
 WORKERS, CPU, MEM = a.workers, a.cpu or (a.workers if a.gpu else 2 * a.workers), f"{max(8, round(1.5 * a.workers))}Gi"
 name = Path(a.storyboard).stem
-jobset = f"film-{name}-{a.ref[:7]}-w{a.workers}" + ("-gpu" if a.gpu else "") + ("-test" if a.frames else "")
-prefix = f"films/{name}/{a.ref[:7]}" + ("-gpu" if a.gpu else "") + ("-test" if a.frames else "")
+GPU_TAG = ("-gb10" if "GB10" in a.gpu else "-rtx8000" if "RTX-8000" in a.gpu else "-gpu") if a.gpu else ""
+jobset = f"film-{name}-{a.ref[:7]}-w{a.workers}{GPU_TAG}" + ("-test" if a.frames else "")
+prefix = f"films/{name}/{a.ref[:7]}{GPU_TAG}" + ("-test" if a.frames else "")
 boot = (f"apt-get update -qq && apt-get install -y -qq curl > /dev/null && "
         f"curl -fsSL https://raw.githubusercontent.com/SchmidtDSE/ca-wolves/{a.ref}/animation/render/cirrus/render-job.sh"
         f" -o /work/render-job.sh && exec bash /work/render-job.sh")
