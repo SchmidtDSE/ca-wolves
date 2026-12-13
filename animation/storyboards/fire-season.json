@@ -1,0 +1,584 @@
+{
+  "title": "Wolves, migrations and the 2021 fire season in northern California",
+  "notes": "Season mode: clock days count from 1 January. Migrations are from every collared year (1999-2024), wolves from 2026 and fires from 2021. Habitat figures come from analysis/habitat.sql and the CSVs beside it. H3 cell areas: res 6 about 36 km2, res 7 5.2 km2, res 8 0.74 km2, res 9 0.11 km2, res 10 0.015 km2.",
+  "query": "?capture=1&mode=season",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "trail": 7,
+  "wolf_trail": 10,
+  "state": {
+    "projection": "globe-to-mercator",
+    "gridCenter": [
+      -121.05,
+      40.35
+    ],
+    "animOpacity": 1,
+    "firesOp": 1,
+    "habitat": 0,
+    "habitatMode": "burned",
+    "cons": 0,
+    "panel": null,
+    "panelOp": 0,
+    "grid6": 0,
+    "grid7": 0,
+    "grid8": 0,
+    "grid9": 0,
+    "grid10": 0
+  },
+  "shots": [
+    {
+      "seconds": 13,
+      "clock": [
+        150,
+        196
+      ],
+      "camera": [
+        {
+          "center": [
+            -105,
+            36
+          ],
+          "zoom": 1.55,
+          "pitch": 0,
+          "bearing": 0
+        },
+        {
+          "center": [
+            -117.5,
+            38.8
+          ],
+          "zoom": 3.4,
+          "pitch": 10,
+          "bearing": 0
+        },
+        {
+          "center": [
+            -121.3,
+            40.6
+          ],
+          "zoom": 5.6,
+          "pitch": 28,
+          "bearing": 0
+        }
+      ],
+      "caption": "Ungulate migrations from 1999 to 2024, wolves collared in 2026 and the fires of 2021 play here on one calendar year.",
+      "caption_in": 1.5
+    },
+    {
+      "seconds": 12,
+      "clock": [
+        196,
+        214
+      ],
+      "camera": [
+        {
+          "center": [
+            -121.3,
+            40.6
+          ],
+          "zoom": 5.6,
+          "pitch": 28,
+          "bearing": 0
+        },
+        {
+          "center": [
+            -122.05,
+            41.05
+          ],
+          "zoom": 8.2,
+          "pitch": 55,
+          "bearing": 8
+        },
+        {
+          "center": [
+            -122.21,
+            41.33
+          ],
+          "zoom": 10.7,
+          "pitch": 70,
+          "bearing": 8
+        }
+      ],
+      "caption": "Mount Shasta in July, between the Lava fire to the northwest and collared wolves to the east.",
+      "caption_in": 5
+    },
+    {
+      "seconds": 9,
+      "clock": [
+        214,
+        228
+      ],
+      "camera": [
+        {
+          "center": [
+            -122.21,
+            41.33
+          ],
+          "zoom": 10.7,
+          "pitch": 70,
+          "bearing": 8
+        },
+        {
+          "center": [
+            -122.13,
+            41.36
+          ],
+          "zoom": 10.6,
+          "pitch": 72,
+          "bearing": 38
+        }
+      ],
+      "caption": "The Antelope fire starts on 1 August, northeast of the mountain.",
+      "caption_in": 2
+    },
+    {
+      "seconds": 12,
+      "clock": [
+        228,
+        292
+      ],
+      "camera": [
+        {
+          "center": [
+            -122.13,
+            41.36
+          ],
+          "zoom": 10.6,
+          "pitch": 72,
+          "bearing": 38
+        },
+        {
+          "center": [
+            -121.8,
+            41.0
+          ],
+          "zoom": 8.4,
+          "pitch": 58,
+          "bearing": 15
+        },
+        {
+          "center": [
+            -121.55,
+            40.72
+          ],
+          "zoom": 7.3,
+          "pitch": 45,
+          "bearing": -6
+        }
+      ],
+      "caption": "Twelve large fires burn 1.9 million acres across northern California, the Dixie fire alone almost a million.",
+      "caption_in": 4
+    },
+    {
+      "seconds": 10,
+      "clock": [
+        292,
+        318
+      ],
+      "camera": [
+        {
+          "center": [
+            -121.55,
+            40.72
+          ],
+          "zoom": 7.3,
+          "pitch": 45,
+          "bearing": -6
+        },
+        {
+          "center": [
+            -121.45,
+            40.62
+          ],
+          "zoom": 7.6,
+          "pitch": 48,
+          "bearing": -10
+        }
+      ],
+      "caption": "CDFW reports each collared wolf as the 37 km\u00b2 cell it is in. The dot joins cell centres; the route between cells was not observed.",
+      "caption_in": 0.8
+    },
+    {
+      "seconds": 16,
+      "clock": [
+        318,
+        323
+      ],
+      "wolf_trail": 4,
+      "camera": [
+        {
+          "center": [
+            -121.45,
+            40.62
+          ],
+          "zoom": 7.6,
+          "pitch": 48,
+          "bearing": -10
+        },
+        {
+          "center": [
+            -121.08,
+            40.38
+          ],
+          "zoom": 9.4,
+          "pitch": 50,
+          "bearing": -4
+        },
+        {
+          "center": [
+            -121.05,
+            40.35
+          ],
+          "zoom": 11.2,
+          "pitch": 52,
+          "bearing": 0
+        },
+        {
+          "center": [
+            -121.05,
+            40.35
+          ],
+          "zoom": 12.6,
+          "pitch": 55,
+          "bearing": 4
+        }
+      ],
+      "fade": {
+        "grid6": [
+          [
+            0,
+            0.95,
+            0.5,
+            3
+          ],
+          [
+            0.95,
+            0.3,
+            10.5,
+            13.5
+          ]
+        ],
+        "grid7": [
+          [
+            0,
+            0.75,
+            5,
+            7.5
+          ],
+          [
+            0.75,
+            0.3,
+            11.5,
+            14.5
+          ]
+        ],
+        "grid8": [
+          [
+            0,
+            0.7,
+            8.5,
+            10.5
+          ],
+          [
+            0.7,
+            0.45,
+            13,
+            15
+          ]
+        ],
+        "grid9": [
+          0,
+          0.85,
+          11.5,
+          13
+        ],
+        "grid10": [
+          0,
+          0.95,
+          13.5,
+          15
+        ]
+      },
+      "caption": "Each hexagon of the H3 grid holds seven smaller ones. The wolf cells are resolution 6; the habitat map below is resolution 9, about a tenth of a square kilometre.",
+      "caption_in": 2.5,
+      "caption_out": 15.5
+    },
+    {
+      "seconds": 10,
+      "clock": [
+        323,
+        330
+      ],
+      "wolf_trail": 4,
+      "camera": [
+        {
+          "center": [
+            -121.05,
+            40.35
+          ],
+          "zoom": 12.6,
+          "pitch": 55,
+          "bearing": 4
+        },
+        {
+          "center": [
+            -121.3,
+            40.6
+          ],
+          "zoom": 9.0,
+          "pitch": 40,
+          "bearing": -2
+        },
+        {
+          "center": [
+            -121.6,
+            40.75
+          ],
+          "zoom": 7.35,
+          "pitch": 30,
+          "bearing": -6
+        }
+      ],
+      "fade": {
+        "grid10": [
+          0.95,
+          0,
+          0,
+          2
+        ],
+        "grid9": [
+          0.85,
+          0,
+          0.5,
+          3
+        ],
+        "grid8": [
+          0.45,
+          0,
+          1.5,
+          4.5
+        ],
+        "grid7": [
+          [
+            0.3,
+            0.75,
+            0,
+            2
+          ],
+          [
+            0.75,
+            0,
+            3,
+            6.5
+          ]
+        ],
+        "grid6": [
+          [
+            0.3,
+            0.95,
+            0,
+            3
+          ],
+          [
+            0.95,
+            0,
+            5,
+            9
+          ]
+        ]
+      },
+      "caption": "Fire perimeters, habitat and conserved land all sit on the same grid, so they can be overlaid and summed in one query.",
+      "caption_in": 2
+    },
+    {
+      "seconds": 15,
+      "clock": [
+        330,
+        342
+      ],
+      "camera": [
+        {
+          "center": [
+            -121.6,
+            40.75
+          ],
+          "zoom": 7.35,
+          "pitch": 30,
+          "bearing": -6
+        },
+        {
+          "center": [
+            -121.75,
+            40.75
+          ],
+          "zoom": 7.4,
+          "pitch": 32,
+          "bearing": -6
+        }
+      ],
+      "set": {
+        "habitatMode": "burned",
+        "panel": "burned"
+      },
+      "fade": {
+        "habitat": [
+          0,
+          0.88,
+          0,
+          2.5
+        ],
+        "animOpacity": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "firesOp": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "panelOp": [
+          0,
+          1,
+          3,
+          4.5
+        ]
+      },
+      "caption": "Habitat inside the 2021 fires, from CAL FIRE's FVEG vegetation map of about 60 types.",
+      "caption_in": 0.8,
+      "caption_out": 14
+    },
+    {
+      "seconds": 1.5,
+      "clock": [
+        342,
+        343
+      ],
+      "camera": [
+        {
+          "center": [
+            -121.75,
+            40.75
+          ],
+          "zoom": 7.4,
+          "pitch": 32,
+          "bearing": -6
+        }
+      ],
+      "fade": {
+        "habitat": [
+          0.88,
+          0,
+          0,
+          1.5
+        ],
+        "panelOp": [
+          1,
+          0,
+          0,
+          1.2
+        ]
+      }
+    },
+    {
+      "seconds": 16,
+      "clock": [
+        343,
+        356
+      ],
+      "camera": [
+        {
+          "center": [
+            -121.75,
+            40.75
+          ],
+          "zoom": 7.4,
+          "pitch": 32,
+          "bearing": -6
+        },
+        {
+          "center": [
+            -121.85,
+            40.8
+          ],
+          "zoom": 7.5,
+          "pitch": 34,
+          "bearing": -8
+        }
+      ],
+      "set": {
+        "habitatMode": "cons",
+        "panel": "cons"
+      },
+      "fade": {
+        "cons": [
+          0,
+          0.9,
+          0,
+          2
+        ],
+        "habitat": [
+          0,
+          0.8,
+          1,
+          3.5
+        ],
+        "panelOp": [
+          0,
+          1,
+          3.5,
+          5
+        ]
+      },
+      "caption": "Land conserved for 30x30 in GAP 1 and 2, owned outright in green and held under easement in blue.",
+      "caption_in": 0.8,
+      "caption_out": 15
+    },
+    {
+      "seconds": 7,
+      "clock": [
+        356,
+        364
+      ],
+      "camera": [
+        {
+          "center": [
+            -121.85,
+            40.8
+          ],
+          "zoom": 7.5,
+          "pitch": 34,
+          "bearing": -8
+        },
+        {
+          "center": [
+            -121.7,
+            40.7
+          ],
+          "zoom": 7.2,
+          "pitch": 38,
+          "bearing": -8
+        }
+      ],
+      "fade": {
+        "panelOp": [
+          1,
+          0,
+          0,
+          1.5
+        ],
+        "habitat": [
+          0.8,
+          0.25,
+          0,
+          3
+        ]
+      },
+      "caption": "Data from USGS, CDFW, CAL FIRE and CA Nature, joined on H3 in GLEN.",
+      "caption_in": 1.2
+    }
+  ]
+}
