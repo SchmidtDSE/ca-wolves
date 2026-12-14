@@ -64,13 +64,14 @@ jobs:
           env:
 {chr(10).join(lines)}
           resources:
-            requests: {{cpu: "4", memory: "8Gi", nvidia.com/gpu: "1"}}
-            limits:   {{cpu: "4", memory: "8Gi", nvidia.com/gpu: "1"}}
+            # About 15,000 frames and their tar: well over the namespace's 8Gi default.
+            requests: {{cpu: "4", memory: "8Gi", ephemeral-storage: "40Gi", nvidia.com/gpu: "1"}}
+            limits:   {{cpu: "4", memory: "8Gi", ephemeral-storage: "40Gi", nvidia.com/gpu: "1"}}
           volumeMounts:
             - {{name: work, mountPath: /work}}
             - {{name: shm, mountPath: /dev/shm}}
       volumes:
-        - {{name: work, emptyDir: {{sizeLimit: 30Gi}}}}
+        - {{name: work, emptyDir: {{sizeLimit: 36Gi}}}}
         - {{name: shm, emptyDir: {{medium: Memory, sizeLimit: 2Gi}}}}
 """
 out = Path(__file__).parent / f"{jobset}.yaml"
