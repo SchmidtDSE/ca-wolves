@@ -1,0 +1,8 @@
+{
+ "start": 3, "intro": 6, "panel": 5, "globe": 6, "animate": 10, "fires": 6,
+ "slider": 6, "ask:slider": 7, "done:slider": 9, "drag": 8,
+ "filter": 5, "ask:filter": 7, "done:filter": 9,
+ "habitat": 5, "ask:habitat": 7, "done:habitat": 10,
+ "zoom": 10, "conserved": 5, "ask:conserved": 7, "done:conserved": 10,
+ "outro": 5, "ask:outro": 7, "done:outro": 10
+}
