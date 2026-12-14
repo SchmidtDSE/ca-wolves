@@ -1,4 +1,1 @@
-{"slowend:overhead": 1.5, "sidebar": 4, "wolves": 8, "info": 9, "raster": 6, "vector": 6,
- "hexgrid": 4, "wellman": 20, "slowend:to-north": 1.5, "view": 4, "ask:view": 5, "done:view": 11,
- "fires": 4, "slider": 4, "ask:slider": 5, "done:slider": 8, "drag": 11, "filter": 4, "ask:filter": 5,
- "done:filter": 16, "habitat": 5, "ask:habitat": 5, "done:habitat": 17, "outro": 3, "skipped:#legend-toggle": 2}
+{"slowend:overhead": 1.5, "sidebar": 4, "wolves": 8, "info": 9, "raster": 6, "vector": 6, "hexgrid": 4, "wellman": 20, "slowend:to-north": 1.5, "view": 4, "ask:view": 5, "done:view": 11, "fires": 4, "slider": 4, "ask:slider": 5, "done:slider": 8, "drag": 11, "filter": 4, "ask:filter": 5, "done:filter": 16, "habitat": 5, "ask:habitat": 5, "done:habitat": 17, "skipped:#legend-toggle": 2, "unfilter:territories": 3, "outro": 0.5}
