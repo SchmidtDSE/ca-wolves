@@ -1,7 +1,7 @@
 {
   "title": "Wolves, migrations and the 2021 fire season in northern California",
   "notes": "Season mode: clock days count from 1 January. Migrations are from every collared year (1999-2024), wolves from 2026 and fires from 2021. Habitat figures come from analysis/habitat.sql and the CSVs beside it. H3 cell areas: res 6 about 36 km2, res 7 5.2 km2, res 8 0.74 km2, res 9 0.11 km2, res 10 0.015 km2.",
-  "query": "?capture=1&mode=season",
+  "query": "?capture=1&mode=season&daily=viirs",
   "fps": 30,
   "width": 1920,
   "height": 1080,
