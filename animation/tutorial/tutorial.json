@@ -511,6 +511,10 @@
    "name": "outro"
   },
   {
+   "do": "unfilter",
+   "match": "territories"
+  },
+  {
    "do": "toggle",
    "match": "hex-",
    "on": false
@@ -545,54 +549,54 @@
   {
    "do": "fly",
    "name": "fly-out",
-   "s": 36,
+   "s": 40,
    "slow": 3,
    "keys": [
     null,
     {
      "center": [
-      -121.0,
-      40.45
-     ],
-     "zoom": 8.3,
-     "pitch": 58,
-     "bearing": -12
-    },
-    {
-     "center": [
-      -121.0,
-      40.5
-     ],
-     "zoom": 7.9,
-     "pitch": 62,
-     "bearing": -18
-    },
-    {
-     "center": [
-      -121.1,
+      -121.05,
       40.4
      ],
-     "zoom": 7.5,
-     "pitch": 64,
-     "bearing": -22
+     "zoom": 8.5,
+     "pitch": 50,
+     "bearing": -5
     },
     {
      "center": [
-      -121.2,
-      40.2
+      -121.15,
+      40.45
      ],
-     "zoom": 7.15,
-     "pitch": 63,
-     "bearing": -25
+     "zoom": 8.1,
+     "pitch": 55,
+     "bearing": -8
+    },
+    {
+     "center": [
+      -121.25,
+      40.45
+     ],
+     "zoom": 7.75,
+     "pitch": 57,
+     "bearing": -10
     },
     {
      "center": [
       -121.3,
-      40.0
+      40.45
      ],
-     "zoom": 6.85,
-     "pitch": 60,
-     "bearing": -25
+     "zoom": 7.5,
+     "pitch": 57,
+     "bearing": -10
+    },
+    {
+     "center": [
+      -121.35,
+      40.45
+     ],
+     "zoom": 7.3,
+     "pitch": 56,
+     "bearing": -10
     }
    ]
   },

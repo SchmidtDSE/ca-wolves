@@ -197,6 +197,13 @@ class Session:
         label = self.page.locator(f'label:has({sel})').first
         await self.click_handle(label)
 
+    async def do_unfilter(self, st):
+        """Clear map filters on layers whose id contains a match, such as one the agent set earlier."""
+        n = await self.page.evaluate("""m => { const map = window.__demoMap; let n = 0;
+            for (const l of map.getStyle().layers) if (l.id.includes(m) && map.getFilter(l.id)) { map.setFilter(l.id, null); n++; }
+            return n; }""", st["match"])
+        self.mark(f"unfilter:{st['match']}", layers=n)
+
     async def do_paint(self, st):
         """Set paint properties on a map layer, for legibility on video (not an app change)."""
         await self.page.evaluate("""st => { const m = window.__demoMap;
