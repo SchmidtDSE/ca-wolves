@@ -57,7 +57,7 @@ INIT_JS = r"""
   let vNow = null, rNow = null;
   window.requestAnimationFrame = (cb) => raf((now) => {
     if (rNow === null) { rNow = now; vNow = now; }
-    if (now > rNow) { vNow += (now - rNow) * window.__timeRate; rNow = now; }
+    if (now > rNow) { vNow += (now - rNow) * window.__timeRate + (window.__timeJump || 0); window.__timeJump = 0; rNow = now; }
     cb(vNow);
   });
   // A drawn pointer, since headless Chrome shows none.
@@ -181,6 +181,11 @@ class Session:
         """Turn a layer on or off from the View tab, opening its group first."""
         await self.ensure_tab("layers")
         sel = f'input[id^="toggle-"][id*="{st["match"]}"]'
+        if not await self.page.locator(sel).count():
+            self.mark(f"missing:{st['match']}")
+            return
+        if "on" in st and await self.page.locator(sel).first.is_checked() == st["on"]:
+            return
         group = self.page.locator(f'details:has({sel})').first
         if await group.count() and not await group.evaluate("d => d.open"):
             await self.click_handle(group.locator("summary").first)
@@ -208,13 +213,18 @@ class Session:
         x, y = await self.project(st["at"])
         await self.move(x, y)
         z0 = await self.page.evaluate("window.__demoMap.getZoom()")
-        z1, n = st["zoom"], max(4, int(st["s"] / 0.05))
-        for i in range(1, n + 1):
-            want = z0 + (z1 - z0) * (i / n)
+        z1, t0 = st["zoom"], time.time()
+        while True:
+            u = min(1.0, (time.time() - t0) / st["s"])
+            want = z0 + (z1 - z0) * u * u * (3 - 2 * u)
             z = await self.page.evaluate("window.__demoMap.getZoom()")
             dy = max(-240, min(240, -(want - z) * 180))
             if abs(dy) > 2:
                 await self.page.mouse.wheel(0, dy)
+            if u >= 1 and abs(z1 - z) < 0.05:
+                break
+            if time.time() - t0 > st["s"] + 4:
+                break
             await asyncio.sleep(0.05)
         await asyncio.sleep(0.4)
         # Off the map, so no feature tooltip stays open under the pointer.
@@ -333,6 +343,25 @@ class Session:
         }""", [st["keys"], st["s"], k])
         self.mark(f"slowend:{st['name']}")
         await self.page.evaluate("() => { const c = document.getElementById('demo-cursor'); if (c) c.style.opacity = 1; }")
+
+    async def do_clock(self, st):
+        """Move the animated layers' seasonal clock forward to a date (MM-DD).
+
+        The app has no date control, so this advances the clock the animation
+        callbacks see, as if time had passed. It reads the date the panel shows
+        and assumes CYCLE_SECONDS per year at speed 1."""
+        shown = await self.page.evaluate("""() => [...document.querySelectorAll('.anim-controls .anim-time')]
+            .map(e => e.textContent.trim()).find(Boolean) || ''""")
+        try:
+            now = time.strptime(f"{shown} 2001", "%d %b %Y").tm_yday
+        except ValueError:
+            self.mark("clock:unread", shown=shown)
+            return
+        want = time.strptime(f"2001-{st['date']}", "%Y-%m-%d").tm_yday
+        days = (want - now) % 365
+        await self.page.evaluate("ms => { window.__timeJump = ms; }", days / 365 * st.get("cycle_seconds", 120) * 1000)
+        await asyncio.sleep(0.5)
+        self.mark("clock", shown=shown, to=st["date"], days=days)
 
     async def do_jump(self, st):
         """Set the camera at once: for the setup before recording starts."""

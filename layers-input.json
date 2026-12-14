@@ -931,7 +931,7 @@
             "show_track_line": false,
             "show_labels": false,
             "trail_hours": 168,
-            "dot_radius": 3
+            "dot_radius": 5
           },
           "default_style": {
             "line-color": [
@@ -995,7 +995,7 @@
             "show_track_line": false,
             "show_labels": false,
             "trail_hours": 168,
-            "dot_radius": 3
+            "dot_radius": 5
           },
           "default_style": {
             "line-color": [

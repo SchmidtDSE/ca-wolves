@@ -1,111 +1,558 @@
 {
   "title": "GLEN tutorial with the California wolf app",
   "url": "https://ca-wolves.nrp-nautilus.io/",
-  "size": [1920, 1080],
+  "size": [
+    1920,
+    1080
+  ],
   "layers_input": "../../layers-input.json",
   "setup": [
-    {"do": "click", "sel": ".sidebar-tab[data-tab=layers]"},
-    {"do": "click", "sel": ".basemap-btn[data-basemap=satellite]"},
-    {"do": "click", "sel": "#globe-btn"},
-    {"do": "toggle", "match": "ungulate-routes-ca-timed"},
-    {"do": "toggle", "match": "ungulate-routes-wy-timed"},
-    {"do": "jump", "camera": {"center": [-100, 30], "zoom": 1.3, "pitch": 0, "bearing": 0}},
-    {"do": "sidebar", "show": false}
+    {
+      "do": "click",
+      "sel": ".sidebar-tab[data-tab=layers]"
+    },
+    {
+      "do": "click",
+      "sel": ".basemap-btn[data-basemap=satellite]"
+    },
+    {
+      "do": "click",
+      "sel": "#globe-btn"
+    },
+    {
+      "do": "toggle",
+      "match": "territories",
+      "on": false
+    },
+    {
+      "do": "toggle",
+      "match": "bins-latest",
+      "on": false
+    },
+    {
+      "do": "toggle",
+      "match": "tracks",
+      "on": false
+    },
+    {
+      "do": "toggle",
+      "match": "ungulate-routes-ca-timed",
+      "on": true
+    },
+    {
+      "do": "toggle",
+      "match": "ungulate-routes-wy-timed",
+      "on": true
+    },
+    {
+      "do": "jump",
+      "camera": {
+        "center": [
+          -100,
+          30
+        ],
+        "zoom": 1.3,
+        "pitch": 0,
+        "bearing": 0
+      }
+    },
+    {
+      "do": "sidebar",
+      "show": false
+    },
+    {
+      "do": "wait",
+      "s": 4
+    },
+    {
+      "do": "clock",
+      "date": "10-08"
+    }
   ],
-  "settle": 18,
+  "settle": 2,
   "steps": [
-    {"do": "mark", "name": "opening"},
-    {"do": "fly", "name": "fly-in", "s": 28, "slow": 4, "keys": [
-      {"center": [-100, 30], "zoom": 1.3, "pitch": 0, "bearing": 0},
-      {"center": [-111, 33.5], "zoom": 2.6, "pitch": 12, "bearing": -6},
-      {"center": [-117.6, 35.6], "zoom": 4.8, "pitch": 38, "bearing": -14},
-      {"center": [-118.7, 37.2], "zoom": 7.4, "pitch": 66, "bearing": -18},
-      {"center": [-119.0, 37.9], "zoom": 8.6, "pitch": 72, "bearing": -22},
-      {"center": [-119.45, 38.45], "zoom": 8.7, "pitch": 72, "bearing": -26},
-      {"center": [-119.9, 39.1], "zoom": 8.4, "pitch": 70, "bearing": -20},
-      {"center": [-120.6, 39.9], "zoom": 8.1, "pitch": 64, "bearing": -10}
-    ]},
-    {"do": "mark", "name": "overhead"},
-    {"do": "fly", "name": "overhead", "s": 5, "slow": 2, "keys": [
-      null,
-      {"center": [-120.6, 38.6], "zoom": 6.6, "pitch": 30, "bearing": -4},
-      {"center": [-120.8, 37.6], "zoom": 5.75, "pitch": 0, "bearing": 0}
-    ]},
-    {"do": "wait", "s": 2},
-    {"do": "mark", "name": "sidebar"},
-    {"do": "sidebar", "show": true},
-    {"do": "click", "sel": ".sidebar-tab[data-tab=layers]"},
-    {"do": "wait", "s": 2.5},
-    {"do": "mark", "name": "wolves"},
-    {"do": "toggle", "match": "territories"},
-    {"do": "wait", "s": 2.5},
-    {"do": "toggle", "match": "ungulate-routes-ca-timed"},
-    {"do": "toggle", "match": "ungulate-routes-wy-timed"},
-    {"do": "wait", "s": 2},
-    {"do": "mark", "name": "info"},
-    {"do": "info", "match": "territories"},
-    {"do": "wait", "s": 9},
-    {"do": "info", "match": "territories"},
-    {"do": "wait", "s": 1},
-    {"do": "mark", "name": "raster"},
-    {"do": "toggle", "match": "species-richness-all"},
-    {"do": "wait", "s": 5},
-    {"do": "toggle", "match": "species-richness-all"},
-    {"do": "mark", "name": "vector"},
-    {"do": "toggle", "match": "conserved-areas-terrestrial-2025"},
-    {"do": "wait", "s": 4},
-    {"do": "mark", "name": "hexgrid"},
-    {"do": "click", "sel": "#h3-toggle"},
-    {"do": "wait", "s": 1.5},
-    {"do": "wheel", "at": [-121.0, 40.35], "zoom": 9.4, "s": 7},
-    {"do": "wait", "s": 3},
-    {"do": "click", "sel": "#h3-toggle"},
-    {"do": "toggle", "match": "conserved-areas-terrestrial-2025"},
-    {"do": "wait", "s": 1},
-    {"do": "mark", "name": "view"},
-    {"do": "ask", "name": "view", "text": "Show me the whole Lassen wolf pack territory."},
-    {"do": "read", "s": 3, "hold": 1.5, "hold_end": 2},
-    {"do": "mark", "name": "fires"},
-    {"do": "toggle", "match": "calfire-2025-firep"},
-    {"do": "wait", "s": 2.5},
-    {"do": "mark", "name": "slider"},
-    {"do": "ask", "name": "slider", "text": "Add a slider for the fire year."},
-    {"do": "read", "s": 3, "hold": 1.5, "hold_end": 1.5},
-    {"do": "mark", "name": "drag"},
-    {"do": "click", "sel": ".sidebar-tab[data-tab=layers]"},
-    {"do": "wait", "s": 1},
-    {"do": "slide", "handle": 0, "to": 1990, "s": 3},
-    {"do": "wait", "s": 1.5},
-    {"do": "slide", "handle": 0, "to": 2021, "s": 3},
-    {"do": "wait", "s": 3},
-    {"do": "mark", "name": "filter"},
-    {"do": "ask", "name": "filter", "text": "Show only the 2021 fires. How much of the Lassen pack territory burned that year, and in which fires?"},
-    {"do": "read", "s": 9, "hold": 3, "hold_end": 4},
-    {"do": "mark", "name": "habitat"},
-    {"do": "ask", "name": "habitat", "text": "Map the habitat that burned in the Lassen pack territory in 2021 as H3 hexagons coloured by CWHR habitat type, and list the top habitat types by area."},
-    {"do": "read", "s": 10, "hold": 3, "hold_end": 5},
-    {"do": "mark", "name": "outro"},
-    {"do": "click", "sel": ".sidebar-tab[data-tab=layers]"},
-    {"do": "wait", "s": 1},
-    {"do": "toggle", "match": "calfire-2025-firep"},
-    {"do": "toggle", "match": "territories"},
-    {"do": "toggle", "match": "ungulate-routes-ca-timed"},
-    {"do": "toggle", "match": "ungulate-routes-wy-timed"},
-    {"do": "wait", "s": 1.5},
-    {"do": "sidebar", "show": false},
-    {"do": "mark", "name": "fly-out"},
-    {"do": "fly", "name": "fly-out", "s": 30, "slow": 4, "keys": [
-      null,
-      {"center": [-120.4, 40.3], "zoom": 8.0, "pitch": 64, "bearing": 70},
-      {"center": [-117.6, 40.8], "zoom": 7.3, "pitch": 68, "bearing": 78},
-      {"center": [-114.2, 41.6], "zoom": 7.3, "pitch": 68, "bearing": 74},
-      {"center": [-111.4, 42.5], "zoom": 7.9, "pitch": 66, "bearing": 58},
-      {"center": [-110.1, 42.9], "zoom": 8.3, "pitch": 62, "bearing": 40},
-      {"center": [-108.4, 41.8], "zoom": 4.8, "pitch": 24, "bearing": 12},
-      {"center": [-103, 36], "zoom": 1.5, "pitch": 0, "bearing": 0}
-    ]},
-    {"do": "mark", "name": "end"},
-    {"do": "wait", "s": 5},
-    {"do": "mark", "name": "close"}
+    {
+      "do": "mark",
+      "name": "opening"
+    },
+    {
+      "do": "fly",
+      "name": "fly-in",
+      "s": 28,
+      "slow": 4,
+      "keys": [
+        {
+          "center": [
+            -100,
+            30
+          ],
+          "zoom": 1.3,
+          "pitch": 0,
+          "bearing": 0
+        },
+        {
+          "center": [
+            -111,
+            33.5
+          ],
+          "zoom": 2.6,
+          "pitch": 12,
+          "bearing": -6
+        },
+        {
+          "center": [
+            -117.6,
+            35.6
+          ],
+          "zoom": 4.8,
+          "pitch": 38,
+          "bearing": -14
+        },
+        {
+          "center": [
+            -118.7,
+            37.2
+          ],
+          "zoom": 7.4,
+          "pitch": 66,
+          "bearing": -18
+        },
+        {
+          "center": [
+            -119.0,
+            37.9
+          ],
+          "zoom": 8.6,
+          "pitch": 72,
+          "bearing": -22
+        },
+        {
+          "center": [
+            -119.45,
+            38.45
+          ],
+          "zoom": 8.7,
+          "pitch": 72,
+          "bearing": -26
+        },
+        {
+          "center": [
+            -119.9,
+            39.1
+          ],
+          "zoom": 8.4,
+          "pitch": 70,
+          "bearing": -20
+        },
+        {
+          "center": [
+            -120.6,
+            39.9
+          ],
+          "zoom": 8.1,
+          "pitch": 64,
+          "bearing": -10
+        }
+      ]
+    },
+    {
+      "do": "mark",
+      "name": "overhead"
+    },
+    {
+      "do": "fly",
+      "name": "overhead",
+      "s": 5,
+      "slow": 2,
+      "keys": [
+        null,
+        {
+          "center": [
+            -120.6,
+            38.6
+          ],
+          "zoom": 6.6,
+          "pitch": 30,
+          "bearing": -4
+        },
+        {
+          "center": [
+            -120.8,
+            37.6
+          ],
+          "zoom": 5.75,
+          "pitch": 0,
+          "bearing": 0
+        }
+      ]
+    },
+    {
+      "do": "wait",
+      "s": 2
+    },
+    {
+      "do": "mark",
+      "name": "sidebar"
+    },
+    {
+      "do": "sidebar",
+      "show": true
+    },
+    {
+      "do": "click",
+      "sel": ".sidebar-tab[data-tab=layers]"
+    },
+    {
+      "do": "wait",
+      "s": 2.5
+    },
+    {
+      "do": "mark",
+      "name": "wolves"
+    },
+    {
+      "do": "toggle",
+      "match": "territories",
+      "on": true
+    },
+    {
+      "do": "wait",
+      "s": 2
+    },
+    {
+      "do": "toggle",
+      "match": "ungulate-routes-ca-timed",
+      "on": false
+    },
+    {
+      "do": "toggle",
+      "match": "ungulate-routes-wy-timed",
+      "on": false
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    },
+    {
+      "do": "mark",
+      "name": "info"
+    },
+    {
+      "do": "info",
+      "match": "territories"
+    },
+    {
+      "do": "wait",
+      "s": 9
+    },
+    {
+      "do": "info",
+      "match": "territories"
+    },
+    {
+      "do": "wait",
+      "s": 1
+    },
+    {
+      "do": "mark",
+      "name": "raster"
+    },
+    {
+      "do": "toggle",
+      "match": "species-richness-all"
+    },
+    {
+      "do": "wait",
+      "s": 5
+    },
+    {
+      "do": "toggle",
+      "match": "species-richness-all"
+    },
+    {
+      "do": "mark",
+      "name": "vector"
+    },
+    {
+      "do": "toggle",
+      "match": "conserved-areas-terrestrial-2025"
+    },
+    {
+      "do": "wait",
+      "s": 4
+    },
+    {
+      "do": "mark",
+      "name": "hexgrid"
+    },
+    {
+      "do": "click",
+      "sel": "#h3-toggle"
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    },
+    {
+      "do": "wheel",
+      "at": [
+        -121.0,
+        40.35
+      ],
+      "zoom": 9.4,
+      "s": 7
+    },
+    {
+      "do": "wait",
+      "s": 3
+    },
+    {
+      "do": "click",
+      "sel": "#h3-toggle"
+    },
+    {
+      "do": "toggle",
+      "match": "conserved-areas-terrestrial-2025"
+    },
+    {
+      "do": "wait",
+      "s": 1
+    },
+    {
+      "do": "mark",
+      "name": "view"
+    },
+    {
+      "do": "ask",
+      "name": "view",
+      "text": "Show me the whole Lassen wolf pack territory."
+    },
+    {
+      "do": "read",
+      "s": 3,
+      "hold": 1.5,
+      "hold_end": 2
+    },
+    {
+      "do": "mark",
+      "name": "fires"
+    },
+    {
+      "do": "toggle",
+      "match": "calfire-2025-firep"
+    },
+    {
+      "do": "wait",
+      "s": 2.5
+    },
+    {
+      "do": "mark",
+      "name": "slider"
+    },
+    {
+      "do": "ask",
+      "name": "slider",
+      "text": "Add a slider for the fire year."
+    },
+    {
+      "do": "read",
+      "s": 3,
+      "hold": 1.5,
+      "hold_end": 1.5
+    },
+    {
+      "do": "mark",
+      "name": "drag"
+    },
+    {
+      "do": "click",
+      "sel": ".sidebar-tab[data-tab=layers]"
+    },
+    {
+      "do": "wait",
+      "s": 1
+    },
+    {
+      "do": "slide",
+      "handle": 0,
+      "to": 1990,
+      "s": 3
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    },
+    {
+      "do": "slide",
+      "handle": 0,
+      "to": 2021,
+      "s": 3
+    },
+    {
+      "do": "wait",
+      "s": 3
+    },
+    {
+      "do": "mark",
+      "name": "filter"
+    },
+    {
+      "do": "ask",
+      "name": "filter",
+      "text": "Show only the 2021 fires. How much of the Lassen pack territory burned that year, and in which fires?"
+    },
+    {
+      "do": "read",
+      "s": 9,
+      "hold": 3,
+      "hold_end": 4
+    },
+    {
+      "do": "mark",
+      "name": "habitat"
+    },
+    {
+      "do": "ask",
+      "name": "habitat",
+      "text": "Map the habitat that burned in the Lassen pack territory in 2021 as H3 hexagons coloured by CWHR habitat type, and list the top habitat types by area."
+    },
+    {
+      "do": "read",
+      "s": 10,
+      "hold": 3,
+      "hold_end": 5
+    },
+    {
+      "do": "mark",
+      "name": "outro"
+    },
+    {
+      "do": "click",
+      "sel": ".sidebar-tab[data-tab=layers]"
+    },
+    {
+      "do": "toggle",
+      "match": "calfire-2025-firep",
+      "on": false
+    },
+    {
+      "do": "toggle",
+      "match": "territories",
+      "on": false
+    },
+    {
+      "do": "toggle",
+      "match": "ungulate-routes-ca-timed",
+      "on": true
+    },
+    {
+      "do": "toggle",
+      "match": "ungulate-routes-wy-timed",
+      "on": true
+    },
+    {
+      "do": "click",
+      "sel": "#legend-toggle"
+    },
+    {
+      "do": "clock",
+      "date": "10-12"
+    },
+    {
+      "do": "wait",
+      "s": 1
+    },
+    {
+      "do": "sidebar",
+      "show": false
+    },
+    {
+      "do": "mark",
+      "name": "fly-out"
+    },
+    {
+      "do": "fly",
+      "name": "fly-out",
+      "s": 30,
+      "slow": 4,
+      "keys": [
+        null,
+        {
+          "center": [
+            -120.4,
+            40.3
+          ],
+          "zoom": 8.0,
+          "pitch": 64,
+          "bearing": 70
+        },
+        {
+          "center": [
+            -117.6,
+            40.8
+          ],
+          "zoom": 7.3,
+          "pitch": 68,
+          "bearing": 78
+        },
+        {
+          "center": [
+            -114.2,
+            41.6
+          ],
+          "zoom": 7.3,
+          "pitch": 68,
+          "bearing": 74
+        },
+        {
+          "center": [
+            -111.4,
+            42.5
+          ],
+          "zoom": 7.9,
+          "pitch": 66,
+          "bearing": 58
+        },
+        {
+          "center": [
+            -110.1,
+            42.9
+          ],
+          "zoom": 8.3,
+          "pitch": 62,
+          "bearing": 40
+        },
+        {
+          "center": [
+            -108.4,
+            41.8
+          ],
+          "zoom": 4.8,
+          "pitch": 24,
+          "bearing": 12
+        },
+        {
+          "center": [
+            -103,
+            36
+          ],
+          "zoom": 1.5,
+          "pitch": 0,
+          "bearing": 0
+        }
+      ]
+    },
+    {
+      "do": "mark",
+      "name": "end"
+    },
+    {
+      "do": "wait",
+      "s": 5
+    },
+    {
+      "do": "mark",
+      "name": "close"
+    }
   ]
 }
