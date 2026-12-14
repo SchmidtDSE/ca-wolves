@@ -1,18 +1,122 @@
 [
-  {"at": "opening", "after": 1.0, "for": 6, "x": 960, "text": "GPS-collared elk, mule deer and pronghorn migrate across the western United States."},
-  {"at": "slowend:fly-in", "after": -9, "for": 7, "x": 960, "text": "Mule deer herds in the eastern Sierra Nevada move between winter and summer range."},
-  {"at": "sidebar", "after": 0.5, "for": 6, "text": "This is a live session in GLEN, a map app on a shared catalog of cloud-native data."},
-  {"at": "wolves", "after": 0.3, "for": 6, "text": "The View tab lists every layer. Here are the territories of California's wolf packs."},
-  {"at": "info", "after": 0.5, "for": 8, "text": "The info button opens each layer's description from the catalog."},
-  {"at": "raster", "after": 0.3, "for": 5, "text": "Rasters such as species richness come from cloud-optimized GeoTIFFs."},
-  {"at": "vector", "after": 0.3, "for": 4, "text": "Vector layers such as 30x30 conserved areas come from PMTiles."},
-  {"at": "hexgrid", "after": 0.3, "for": 9, "text": "Every dataset is also indexed to the H3 hexagon grid, which refines as the map zooms in."},
-  {"at": "ask:view", "after": 0, "for": 6, "text": "The chat agent works the same map with the same tools."},
-  {"at": "ask:slider", "after": 0, "for": 6, "text": "It can add controls, such as a slider on the fire year."},
-  {"at": "drag", "after": 0.5, "for": 8, "text": "The slider filters the CAL FIRE perimeters as it moves. At 2021 it shows that year's fires over the Lassen pack territory."},
-  {"at": "ask:filter", "after": 0, "for": 7, "text": "The agent filters the layer and answers with a SQL query over the same data."},
-  {"at": "ask:habitat", "after": 0, "for": 7, "text": "Fires, habitat and territories share one H3 grid, so the agent joins them in one query."},
-  {"at": "done:habitat", "after": 0, "for": 8, "text": "It publishes the result as a new hex layer, coloured by the habitat types that burned."},
-  {"at": "fly-out", "after": 1, "for": 7, "x": 960, "text": "The same catalog extends beyond California, to the migrations of Wyoming."},
-  {"at": "end", "after": 0, "for": 5, "x": 960, "text": "GLEN is open source at github.com/SchmidtDSE/glen."}
+ {
+  "at": "opening",
+  "after": 1.0,
+  "for": 6,
+  "x": 960,
+  "text": "GPS-collared elk, mule deer and pronghorn migrate across the western United States."
+ },
+ {
+  "at": "slowend:fly-in",
+  "after": -9,
+  "for": 7,
+  "x": 960,
+  "text": "Mule deer herds in the eastern Sierra Nevada move between winter and summer range."
+ },
+ {
+  "at": "sidebar",
+  "after": 0.5,
+  "for": 6,
+  "text": "This is a live session in GLEN, a map app on a shared catalog of cloud-native data."
+ },
+ {
+  "at": "wolves",
+  "after": 0.3,
+  "for": 6,
+  "text": "The View tab lists every layer. Here are the territories of California's wolf packs."
+ },
+ {
+  "at": "info",
+  "after": 0.5,
+  "for": 8,
+  "text": "The info button opens each layer's description from the catalog."
+ },
+ {
+  "at": "raster",
+  "after": 0.3,
+  "for": 5,
+  "text": "Rasters such as species richness come from cloud-optimized GeoTIFFs."
+ },
+ {
+  "at": "vector",
+  "after": 0.3,
+  "for": 4,
+  "text": "Vector layers such as 30x30 conserved areas come from PMTiles."
+ },
+ {
+  "at": "ask:view",
+  "after": 0,
+  "for": 6,
+  "text": "The chat agent works the same map with the same tools."
+ },
+ {
+  "at": "ask:slider",
+  "after": 0,
+  "for": 6,
+  "text": "It can add controls, such as a slider on the fire year."
+ },
+ {
+  "at": "drag",
+  "after": 0.5,
+  "for": 8,
+  "text": "The slider filters the CAL FIRE perimeters as it moves. At 2021 it shows that year's fires over the Lassen pack territory."
+ },
+ {
+  "at": "ask:filter",
+  "after": 0,
+  "for": 7,
+  "text": "The agent filters the layer and answers with a SQL query over the same data."
+ },
+ {
+  "at": "ask:habitat",
+  "after": 0,
+  "for": 7,
+  "text": "Fires, habitat and territories share one H3 grid, so the agent joins them in one query."
+ },
+ {
+  "at": "done:habitat",
+  "after": 0,
+  "for": 8,
+  "text": "It publishes the result as a new hex layer, coloured by the habitat types that burned."
+ },
+ {
+  "at": "hexgrid",
+  "after": 0.3,
+  "for": 7,
+  "text": "Every dataset is also indexed to the H3 hexagon grid."
+ },
+ {
+  "at": "wellman",
+  "after": 0.5,
+  "for": 10,
+  "text": "The grid refines as the map zooms in, here down to single buildings on the Berkeley campus."
+ },
+ {
+  "at": "fly-out",
+  "after": 1,
+  "for": 9,
+  "x": 960,
+  "text": "Collared wolves roam within and between pack territories, and onto the private land around them."
+ },
+ {
+  "at": "fly-out",
+  "after": 11,
+  "for": 11,
+  "x": 960,
+  "text": "Since April 2026, 41% of the area of the cells where CDFW reported wolves was private land. The median elevation of those cells was 1,520 m."
+ },
+ {
+  "at": "fly-out",
+  "after": 23,
+  "for": 10,
+  "x": 960,
+  "text": "Mule deer migration routes in the same region cross 19% private land, at a median elevation of 1,830 m."
+ },
+ {
+  "at": "end",
+  "after": 0,
+  "for": 6,
+  "x": 960,
+  "text": "GLEN is open source at github.com/SchmidtDSE/glen."
+ }
 ]
