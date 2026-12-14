@@ -5,9 +5,10 @@
     armadactl -c cirrus submit animation/tutorial/cirrus/<jobset>.yaml
 
 The job records the session in tutorial.json at commit REF on one GPU slice,
-then uploads the session (run.tar), a first cut of the film and its log to
-the bucket ca-wolves-film on the cirrus RustFS, under tutorial/<REF>/. Recut
-the film locally with compose.py after editing captions.json.
+then uploads a first cut of the film, a clean cut without captions with its
+timeline (clean.mp4, clean.json), the session's events and the log to
+the bucket ca-wolves-film on the cirrus RustFS, under tutorial/<REF>/. Recaption
+locally with compose.py clean.json captions.json film.mp4.
 
 The job holds no key: this script signs one upload URL per object with the
 rclone remote `mirror`, as render/cirrus/job.py does. The job file is not committed.
@@ -42,7 +43,8 @@ jobset = f"tutorial-{a.ref[:7]}"
 boot = (f"apt-get update -qq && apt-get install -y -qq curl > /dev/null && "
         f"curl -fsSL https://raw.githubusercontent.com/SchmidtDSE/ca-wolves/{a.ref}/animation/tutorial/cirrus/tutorial-job.sh"
         f" -o /work/tutorial-job.sh && exec bash /work/tutorial-job.sh")
-env = {"REF": a.ref, "LOG_URL": put("record.log"), "RUN_URL": put("run.tar"), "FILM_URL": put("film.mp4"),
+env = {"REF": a.ref, "LOG_URL": put("record.log"), "FILM_URL": put("film.mp4"), "CLEAN_URL": put("clean.mp4"),
+       "TIMELINE_URL": put("clean.json"), "EVENTS_URL": put("events.json"),
        "NVIDIA_DRIVER_CAPABILITIES": "all"}
 lines = [f'            - {{name: {k}, value: {json.dumps(str(v))}}}' for k, v in env.items()]
 lines.append("            - name: NODE_NAME\n              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}")

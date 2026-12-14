@@ -3,10 +3,12 @@
 # film. The job holds no storage key: job.py signs the upload URLs.
 # Progress: rclone cat mirror:ca-wolves-film/tutorial/<ref>/record.log
 set -euo pipefail
-: "${REPO:=https://github.com/SchmidtDSE/ca-wolves}" "${REF:?}" "${LOG_URL:?}" "${RUN_URL:?}" "${FILM_URL:?}"
+: "${REPO:=https://github.com/SchmidtDSE/ca-wolves}" "${REF:?}" "${LOG_URL:?}" "${FILM_URL:?}" "${CLEAN_URL:?}" "${TIMELINE_URL:?}" "${EVENTS_URL:?}"
 exec > >(tee -a /work/record.log) 2>&1
 upload_log() { curl -fsS -T /work/record.log "$LOG_URL" || true; }
 trap upload_log EXIT
+# Say so in the log when any step fails, so a watcher sees it at once.
+trap 'echo "FAILED at line $LINENO: $BASH_COMMAND"' ERR
 echo "node $NODE_NAME, $(grep -m1 'model name' /proc/cpuinfo), $(nproc --all) cores"
 apt-get update -qq && apt-get install -y -qq ffmpeg git curl libvulkan1 libegl1 libgl1 vulkan-tools > /dev/null
 pip install -q --break-system-packages playwright==1.66.0 pillow
@@ -19,9 +21,17 @@ if [ -n "$BEST" ]; then export RECORD_CHROME="$BEST"; else echo "no GPU renderer
 
 T=/work/repo/animation/tutorial
 python3 "$T/record_session.py" "$T/tutorial.json" /work/run
-tar -cf /work/run.tar -C /work run
-curl -fsS -T /work/run.tar "$RUN_URL"
-echo "uploaded run.tar ($(du -h /work/run.tar | cut -f1))"
-python3 "$T/compose.py" /work/run "$T/captions.json" /work/film.mp4
+# The frames are too large for one presigned upload (S3 caps a PUT at 5 GB), so
+# the job keeps a clean cut at high quality and its timeline: compose.py can burn
+# new captions onto it without the frames.
+python3 "$T/compose.py" /work/run "$T/captions.json" /work/film.mp4 --clean /work/clean.mp4
 curl -fsS -T /work/film.mp4 "$FILM_URL"
 echo "uploaded film.mp4"
+curl -fsS -T /work/clean.mp4 "$CLEAN_URL"
+echo "uploaded clean.mp4"
+curl -fsS -T /work/clean.json "$TIMELINE_URL"
+echo "uploaded clean.json"
+cp /work/run/events.json /work/events.json
+curl -fsS -T /work/events.json "$EVENTS_URL"
+echo "uploaded events.json"
+echo "DONE"

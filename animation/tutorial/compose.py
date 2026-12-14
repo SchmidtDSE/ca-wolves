@@ -12,6 +12,11 @@ edited and the film cut again without recording the session again.
 
 Each caption is {"at": MARK, "after": seconds, "for": seconds, "text": ...},
 where MARK is a step mark, or ask:NAME or done:NAME for an agent answer.
+
+With --clean CLEAN.mp4 it also writes the cut without captions, at higher
+quality, and CLEAN.json with the time of every mark in the cut. RUN may then be
+that CLEAN.json in place of a session folder: the captions are burned onto the
+clean cut, so they can be changed without the session's frames.
 """
 import argparse
 import bisect
@@ -32,68 +37,85 @@ ap.add_argument("run")
 ap.add_argument("captions")
 ap.add_argument("film")
 ap.add_argument("--fonts", help="folder with Inter-Regular.ttf for the captions")
+ap.add_argument("--clean", help="also write the cut without captions here, with its timeline beside it")
 ap.add_argument("--ffmpeg", default=os.environ.get("FFMPEG") or shutil.which("ffmpeg") or "ffmpeg")
 a = ap.parse_args()
 
-run = Path(a.run)
-frames = json.loads((run / "frames.json").read_text())
-events = json.loads((run / "events.json").read_text())
-marks = {e["name"]: e for e in events}
-t_start, t_stop = marks["start"]["t"], marks["stop"]["t"]
-
-# ---- time map: segments of source time with their speed ----
-segs, t, fast = [], t_start, []
-for e in events:
-    if not e["name"].startswith("ask:"):
-        continue
-    name = e["name"][4:]
-    done = marks.get(f"done:{name}", marks["stop"])
-    a0, d0 = e["t"] + KEEP_BEFORE, done["t"] - KEEP_AFTER
-    if d0 - a0 <= WORK_SECONDS:
-        continue
-    segs.append((t, a0, 1.0))
-    speed = (d0 - a0) / WORK_SECONDS
-    segs.append((a0, d0, speed))
-    fast.append({"name": name, "src": (a0, d0), "speed": speed,
-                 "took": done["t"] - e["t"]})
-    t = d0
-segs.append((t, t_stop, 1.0))
-
-out_starts, acc = [], 0.0
-for s0, s1, sp in segs:
-    out_starts.append(acc)
-    acc += (s1 - s0) / sp
-duration = acc
-
-
-def to_out(ts):
-    for (s0, s1, sp), o in zip(segs, out_starts):
-        if ts <= s1:
-            return o + max(0.0, ts - s0) / sp
-    return duration
-
-
-def to_src(to):
-    i = max(0, bisect.bisect_right(out_starts, to) - 1)
-    s0, s1, sp = segs[i]
-    return min(s1, s0 + (to - out_starts[i]) * sp)
-
-
-# ---- frame list for ffmpeg's concat demuxer ----
-times = [f["t"] for f in frames]
-picks = []
-for k in range(int(duration * FPS)):
-    j = max(0, bisect.bisect_right(times, to_src(k / FPS)) - 1)
-    if picks and picks[-1][0] == j:
-        picks[-1][1] += 1
-    else:
-        picks.append([j, 1])
 tmp = Path(tempfile.mkdtemp())
-with open(tmp / "frames.txt", "w") as fh:
-    for j, n in picks:
-        fh.write(f"file '{(run / 'frames' / frames[j]['f']).resolve()}'\nduration {n / FPS:.6f}\n")
-    fh.write(f"file '{(run / 'frames' / frames[picks[-1][0]]['f']).resolve()}'\n")
+if a.run.endswith(".json"):
+    # A clean cut and its timeline, from an earlier run of this script.
+    tl = json.loads(Path(a.run).read_text())
+    marks_out, fast_out, duration = tl["marks"], tl["fast"], tl["duration"]
+    source = ["-i", str(Path(a.run).with_suffix(".mp4"))]
+else:
+    run = Path(a.run)
+    frames = json.loads((run / "frames.json").read_text())
+    events = json.loads((run / "events.json").read_text())
+    marks = {e["name"]: e for e in events}
+    t_start, t_stop = marks["start"]["t"], marks["stop"]["t"]
 
+    # ---- time map: segments of source time with their speed ----
+    segs, t, fast = [], t_start, []
+    for e in events:
+        if not e["name"].startswith("ask:"):
+            continue
+        name = e["name"][4:]
+        done = marks.get(f"done:{name}", marks["stop"])
+        a0, d0 = e["t"] + KEEP_BEFORE, done["t"] - KEEP_AFTER
+        if d0 - a0 <= WORK_SECONDS:
+            continue
+        segs.append((t, a0, 1.0))
+        speed = (d0 - a0) / WORK_SECONDS
+        segs.append((a0, d0, speed))
+        fast.append({"name": name, "src": (a0, d0), "speed": speed,
+                     "took": done["t"] - e["t"]})
+        t = d0
+    segs.append((t, t_stop, 1.0))
+
+    out_starts, acc = [], 0.0
+    for s0, s1, sp in segs:
+        out_starts.append(acc)
+        acc += (s1 - s0) / sp
+    duration = acc
+
+
+    def to_out(ts):
+        for (s0, s1, sp), o in zip(segs, out_starts):
+            if ts <= s1:
+                return o + max(0.0, ts - s0) / sp
+        return duration
+
+
+    def to_src(to):
+        i = max(0, bisect.bisect_right(out_starts, to) - 1)
+        s0, s1, sp = segs[i]
+        return min(s1, s0 + (to - out_starts[i]) * sp)
+
+
+    # ---- frame list for ffmpeg's concat demuxer ----
+    times = [f["t"] for f in frames]
+    picks = []
+    for k in range(int(duration * FPS)):
+        j = max(0, bisect.bisect_right(times, to_src(k / FPS)) - 1)
+        if picks and picks[-1][0] == j:
+            picks[-1][1] += 1
+        else:
+            picks.append([j, 1])
+    with open(tmp / "frames.txt", "w") as fh:
+        for j, n in picks:
+            fh.write(f"file '{(run / 'frames' / frames[j]['f']).resolve()}'\nduration {n / FPS:.6f}\n")
+        fh.write(f"file '{(run / 'frames' / frames[picks[-1][0]]['f']).resolve()}'\n")
+
+
+    marks_out = {name: to_out(e["t"]) for name, e in marks.items()}
+    fast_out = [{"name": f["name"], "from": to_out(f["src"][0]), "to": to_out(f["src"][1]),
+                 "speed": f["speed"], "took": f["took"]} for f in fast]
+    source = ["-f", "concat", "-safe", "0", "-i", str(tmp / "frames.txt")]
+    if a.clean:
+        subprocess.run([a.ffmpeg, "-v", "error", "-y", *source, "-vf", f"fps={FPS}", "-c:v", "libx264",
+                        "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", a.clean], check=True)
+        Path(a.clean).with_suffix(".json").write_text(json.dumps(
+            {"duration": duration, "marks": marks_out, "fast": fast_out}, indent=1))
 
 # ---- captions as ASS subtitles ----
 def ts(x):
@@ -118,22 +140,20 @@ ass = [
 ]
 fade = r"{\fad(400,400)}"
 for c in json.loads(Path(a.captions).read_text()):
-    if c["at"] not in marks:
+    if c["at"] not in marks_out:
         print(f"no mark {c['at']}; caption skipped: {c['text'][:40]}")
         continue
-    t0 = to_out(marks[c["at"]]["t"]) + c.get("after", 0)
+    t0 = marks_out[c["at"]] + c.get("after", 0)
     ass.append(f"Dialogue: 0,{ts(t0)},{ts(t0 + c['for'])},Caption,,0,0,0,,"
                f"{{\\pos({MAP_CENTRE_X},96)}}{fade}{c['text']}")
-for f in fast:
-    t0, t1 = to_out(f["src"][0]), to_out(f["src"][1])
+for f in fast_out:
+    t0, t1 = f["from"], f["to"]
     ass.append(f"Dialogue: 1,{ts(t0)},{ts(t1)},Badge,,0,0,0,,{{\\pos(1476,84)}}{{\\fad(200,200)}}"
                f"▶▶ {f['speed']:.0f}× · the agent took {fmt_took(f['took'])}")
 (tmp / "captions.ass").write_text("\n".join(ass) + "\n")
 
 vf = f"fps={FPS},ass={tmp / 'captions.ass'}" + (f":fontsdir={a.fonts}" if a.fonts else "")
-subprocess.run([a.ffmpeg, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(tmp / "frames.txt"),
-                "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
+subprocess.run([a.ffmpeg, "-v", "error", "-y", *source, "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart", a.film], check=True)
 shutil.rmtree(tmp)
-print(f"{a.film}: {duration:.1f} s from {t_stop - t_start:.0f} s of session; "
-      + ", ".join(f"{f['name']} {f['speed']:.0f}x" for f in fast))
+print(f"{a.film}: {duration:.1f} s; " + ", ".join(f"{f['name']} {f['speed']:.0f}x" for f in fast_out))
