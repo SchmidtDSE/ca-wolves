@@ -1,8 +1,4 @@
-{
- "start": 3, "intro": 6, "panel": 5, "globe": 6, "animate": 10, "fires": 6,
- "slider": 6, "ask:slider": 7, "done:slider": 9, "drag": 8,
- "filter": 5, "ask:filter": 7, "done:filter": 9,
- "habitat": 5, "ask:habitat": 7, "done:habitat": 10,
- "zoom": 10, "conserved": 5, "ask:conserved": 7, "done:conserved": 10,
- "outro": 5, "ask:outro": 7, "done:outro": 10
-}
+{"slowend:overhead": 1.5, "sidebar": 6, "wolves": 8, "info": 9, "raster": 7, "vector": 6,
+ "hexgrid": 13, "view": 4, "ask:view": 5, "done:view": 12, "fires": 4, "slider": 4,
+ "ask:slider": 5, "done:slider": 8, "drag": 11, "filter": 4, "ask:filter": 5, "done:filter": 16,
+ "habitat": 5, "ask:habitat": 5, "done:habitat": 18, "outro": 6, "clock": 3}
