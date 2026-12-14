@@ -527,7 +527,8 @@
   },
   {
    "do": "click",
-   "sel": "#legend-toggle"
+   "sel": "#legend-toggle",
+   "optional": true
   },
   {
    "do": "wait",

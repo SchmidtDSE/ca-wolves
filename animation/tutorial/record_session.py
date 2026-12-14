@@ -175,6 +175,10 @@ class Session:
         await asyncio.sleep(st["s"])
 
     async def do_click(self, st):
+        """Click an element; an optional click is skipped when the element is not on screen."""
+        if st.get("optional") and not await self.page.locator(st["sel"]).first.is_visible():
+            self.mark(f"skipped:{st['sel']}")
+            return
         await self.click(st["sel"])
 
     async def do_toggle(self, st):
