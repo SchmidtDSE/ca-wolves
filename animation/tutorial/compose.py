@@ -55,20 +55,29 @@ else:
     t_start, t_stop = marks["start"]["t"], marks["stop"]["t"]
 
     # ---- time map: segments of source time with their speed ----
-    segs, t, fast = [], t_start, []
+    # Stretches played faster: the agent's work, labelled with a badge, and
+    # flights recorded in slow motion (slow:NAME to slowend:NAME), played at
+    # their recorded factor with no badge.
+    spans = []
     for e in events:
-        if not e["name"].startswith("ask:"):
-            continue
-        name = e["name"][4:]
-        done = marks.get(f"done:{name}", marks["stop"])
-        a0, d0 = e["t"] + KEEP_BEFORE, done["t"] - KEEP_AFTER
-        if d0 - a0 <= WORK_SECONDS:
+        if e["name"].startswith("ask:"):
+            name = e["name"][4:]
+            done = marks.get(f"done:{name}", marks["stop"])
+            a0, d0 = e["t"] + KEEP_BEFORE, done["t"] - KEEP_AFTER
+            if d0 - a0 > WORK_SECONDS:
+                spans.append((a0, d0, (d0 - a0) / WORK_SECONDS, {"name": name, "took": done["t"] - e["t"]}))
+        elif e["name"].startswith("slow:") and e.get("factor", 1) > 1:
+            end = marks.get(f"slowend:{e['name'][5:]}", marks["stop"])
+            spans.append((e["t"], end["t"], e["factor"], None))
+    segs, t, fast = [], t_start, []
+    for a0, d0, speed, badge in sorted(spans):
+        a0 = max(a0, t)
+        if d0 <= a0:
             continue
         segs.append((t, a0, 1.0))
-        speed = (d0 - a0) / WORK_SECONDS
         segs.append((a0, d0, speed))
-        fast.append({"name": name, "src": (a0, d0), "speed": speed,
-                     "took": done["t"] - e["t"]})
+        if badge:
+            fast.append({**badge, "src": (a0, d0), "speed": speed})
         t = d0
     segs.append((t, t_stop, 1.0))
 
@@ -145,7 +154,7 @@ for c in json.loads(Path(a.captions).read_text()):
         continue
     t0 = marks_out[c["at"]] + c.get("after", 0)
     ass.append(f"Dialogue: 0,{ts(t0)},{ts(t0 + c['for'])},Caption,,0,0,0,,"
-               f"{{\\pos({MAP_CENTRE_X},96)}}{fade}{c['text']}")
+               f"{{\\pos({c.get('x', MAP_CENTRE_X)},96)}}{fade}{c['text']}")
 for f in fast_out:
     t0, t1 = f["from"], f["to"]
     ass.append(f"Dialogue: 1,{ts(t0)},{ts(t1)},Badge,,0,0,0,,{{\\pos(1476,84)}}{{\\fad(200,200)}}"
@@ -153,7 +162,7 @@ for f in fast_out:
 (tmp / "captions.ass").write_text("\n".join(ass) + "\n")
 
 vf = f"fps={FPS},ass={tmp / 'captions.ass'}" + (f":fontsdir={a.fonts}" if a.fonts else "")
-subprocess.run([a.ffmpeg, "-v", "error", "-y", *source, "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
+subprocess.run([a.ffmpeg, "-v", "error", "-y", *source, "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart", a.film], check=True)
 shutil.rmtree(tmp)
 print(f"{a.film}: {duration:.1f} s; " + ", ".join(f"{f['name']} {f['speed']:.0f}x" for f in fast_out))

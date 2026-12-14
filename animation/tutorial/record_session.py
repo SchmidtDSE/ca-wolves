@@ -48,6 +48,18 @@ INIT_JS = r"""
     get() { return lib; },
     set(v) { lib = v; try { hook(v); } catch (e) {} },
   });
+  // Slow motion: animation callbacks get a clock that runs at __timeRate, so
+  // the migrations slow down with the camera while a flight is recorded slowly
+  // and compose.py plays it back at speed. MapLibre's own easing uses
+  // performance.now and is not affected.
+  window.__timeRate = 1;
+  const raf = window.requestAnimationFrame.bind(window);
+  let vNow = null, rNow = null;
+  window.requestAnimationFrame = (cb) => raf((now) => {
+    if (rNow === null) { rNow = now; vNow = now; }
+    if (now > rNow) { vNow += (now - rNow) * window.__timeRate; rNow = now; }
+    cb(vNow);
+  });
   // A drawn pointer, since headless Chrome shows none.
   const draw = () => {
     if (document.getElementById('demo-cursor')) return;
@@ -274,11 +286,104 @@ class Session:
             return q ? q.offsetTop - m.offsetTop - 12 : m.scrollTop; }""")
         end = await box.evaluate("m => m.scrollHeight - m.clientHeight")
         await box.evaluate("(m, y) => m.scrollTo({top: y})", top)
+        await asyncio.sleep(st.get("hold", 0))
         n = max(2, int(st["s"] * 30))
         for i in range(1, n + 1):
             u = i / n
             await box.evaluate("(m, y) => m.scrollTop = y", top + (end - top) * u * u * (3 - 2 * u))
             await asyncio.sleep(st["s"] / n)
+        await asyncio.sleep(st.get("hold_end", 0))
+
+    async def do_fly(self, st):
+        """Fly the camera through keyframes, as a pilot would.
+
+        The flight is recorded SLOW times slower than it plays, with the page's
+        animations slowed to match, so the film gets SLOW times the frames and the
+        tiles have time to load; compose.py speeds the stretch back up. The camera
+        follows a Catmull-Rom curve through the keyframes, eased at both ends. The
+        pointer is hidden while the camera moves."""
+        k = st.get("slow", 1)
+        await self.page.evaluate("() => { const c = document.getElementById('demo-cursor'); if (c) c.style.opacity = 0; }")
+        self.mark(f"slow:{st['name']}", factor=k)
+        await self.page.evaluate("""async ([keys, secs, k]) => {
+            const m = window.__demoMap;
+            window.__timeRate = 1 / k;
+            const ease = u => u * u * u * (u * (u * 6 - 15) + 10);
+            const merc = ([lng, lat]) => [lng / 360 + 0.5, 0.5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+            const unmerc = ([x, y]) => [(x - 0.5) * 360, 360 / Math.PI * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - 90];
+            // A null keyframe is the camera as it is.
+            const here = { center: m.getCenter().toArray(), zoom: m.getZoom(), pitch: m.getPitch(), bearing: m.getBearing() };
+            const ch = keys.map(c => c || here).map(c => { const [x, y] = merc(c.center); return [x, y, c.zoom, c.pitch || 0, c.bearing || 0]; });
+            const at = (u) => {
+                const n = ch.length - 1, f = ease(u) * n, i = Math.min(Math.floor(f), n - 1), w = f - i;
+                const p = [ch[Math.max(i - 1, 0)], ch[i], ch[i + 1], ch[Math.min(i + 2, n)]];
+                return p[1].map((_, j) => { const [a, b, c, d] = p.map(q => q[j]);
+                    return 0.5 * (2 * b + (c - a) * w + (2 * a - 5 * b + 4 * c - d) * w * w + (3 * b - a - 3 * c + d) * w ** 3); });
+            };
+            const T = secs * k * 1000, t0 = performance.now();
+            await new Promise(done => {
+                const step = () => {
+                    const u = Math.min(1, (performance.now() - t0) / T), v = at(u);
+                    m.jumpTo({ center: unmerc([v[0], v[1]]), zoom: v[2], pitch: v[3], bearing: v[4] });
+                    if (u < 1) requestAnimationFrame(step); else done();
+                };
+                requestAnimationFrame(step);
+            });
+            window.__timeRate = 1;
+        }""", [st["keys"], st["s"], k])
+        self.mark(f"slowend:{st['name']}")
+        await self.page.evaluate("() => { const c = document.getElementById('demo-cursor'); if (c) c.style.opacity = 1; }")
+
+    async def do_jump(self, st):
+        """Set the camera at once: for the setup before recording starts."""
+        await self.page.evaluate("c => window.__demoMap.jumpTo(c)", st["camera"])
+
+    async def do_sidebar(self, st):
+        """Show or hide the sidebar with its own buttons."""
+        if st["show"]:
+            await self.click("#sidebar-show-btn")
+        else:
+            await self.click("#sidebar-hide")
+        await asyncio.sleep(0.8)
+
+    async def do_info(self, st):
+        """Open (or close) the ⓘ details under a layer's row."""
+        await self.ensure_tab("layers")
+        sel = f'input[id^="toggle-"][id*="{st["match"]}"]'
+        group = self.page.locator(f'details:has({sel})').first
+        if await group.count() and not await group.evaluate("d => d.open"):
+            await self.click_handle(group.locator("summary").first)
+            await asyncio.sleep(0.6)
+        btn = self.page.locator(f'.layer-item:has({sel}) > .layer-info-btn').first
+        await btn.scroll_into_view_if_needed()
+        b = await btn.bounding_box()
+        await self.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        await asyncio.sleep(0.2)
+        await self.page.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        await asyncio.sleep(0.4)
+
+    async def do_group(self, st):
+        """Open or close a layer group in the View tab by its title."""
+        await self.ensure_tab("layers")
+        g = self.page.locator("details.layer-group", has=self.page.locator("summary", has_text=st["title"])).first
+        if await g.evaluate("d => d.open") != st.get("open", True):
+            await self.click_handle(g.locator("summary").first)
+            await asyncio.sleep(0.5)
+
+    async def do_scroll(self, st):
+        """Scroll the View tab's list smoothly to an element or by pixels."""
+        await self.ensure_tab("layers")
+        await self.page.evaluate("""async ([sel, dy, s]) => {
+            const e = sel && document.querySelector(sel);
+            let box = document.querySelector('#sidebar-layers-pane');
+            while (box && box.scrollHeight <= box.clientHeight + 2) box = box.parentElement;
+            if (!box) return;
+            const y0 = box.scrollTop;
+            const y1 = e ? y0 + e.getBoundingClientRect().top - box.getBoundingClientRect().top - 40 : y0 + dy;
+            const t0 = performance.now();
+            await new Promise(done => { const f = () => { const u = Math.min(1, (performance.now() - t0) / (s * 1000));
+                box.scrollTop = y0 + (y1 - y0) * u * u * (3 - 2 * u); u < 1 ? requestAnimationFrame(f) : done(); }; f(); });
+        }""", [st.get("sel"), st.get("dy", 0), st.get("s", 1)])
 
     async def do_mark(self, st):
         self.mark(st["name"])
@@ -298,6 +403,10 @@ async def main(script, out):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)[:300]))
         s = Session(page, out)
+        if cfg.get("layers_input"):
+            # The take uses this branch's layer list in place of the deployed one.
+            body = (Path(script).parent / cfg["layers_input"]).read_text()
+            await page.route("**/layers-input.json", lambda r: r.fulfill(body=body, content_type="application/json"))
         await page.goto(cfg["url"], wait_until="load")
         # Animated layers keep loading data, so map.loaded() may never settle.
         await page.wait_for_function("!!window.__demoMap", timeout=300000)
@@ -306,6 +415,10 @@ async def main(script, out):
         print("WebGL renderer:", await page.evaluate("""(() => { const g = document.createElement('canvas').getContext('webgl');
             const d = g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : '?'; })()"""))
         await asyncio.sleep(3)
+        # Steps before recording: put the app in its opening state.
+        for st in cfg.get("setup", []):
+            await getattr(s, f"do_{st['do']}")(st)
+        await asyncio.sleep(cfg.get("settle", 3))
         await s.start_screencast()
         s.mark("start")
         try:

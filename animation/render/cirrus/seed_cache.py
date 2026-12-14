@@ -33,7 +33,7 @@ total = shots[-1]["start"] + shots[-1]["n"]
 have = len(list(frames.glob("*.jpg")))
 if have != total:
     sys.exit(f"{frames} has {have} frames; the storyboard at {a.ref} plans {total}")
-remote = f"mirror:ca-wolves-film/films/{name}/shots"
+remote = f"mirror:glen-videos/films/{name}/shots"
 cached = set(subprocess.run(["rclone", "lsf", remote], capture_output=True, text=True).stdout.split())
 for s in shots:
     if f"{s['key']}.tar" in cached:

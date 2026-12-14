@@ -4,7 +4,7 @@
 # SHOTS lists the storyboard's shots: those already in the scene cache come
 # with a download URL, the rest with an upload URL. Each new shot is uploaded
 # as soon as it is rendered, so an evicted job loses only the shots in progress.
-# Progress: rclone cat mirror:ca-wolves-film/films/<storyboard>/<ref>/render.log
+# Progress: rclone cat mirror:glen-videos/films/<storyboard>/<ref>/render.log
 set -euo pipefail
 : "${REPO:=https://github.com/SchmidtDSE/ca-wolves}" "${REF:?}" "${STORYBOARD:?}" "${WORKERS:=16}"
 : "${LOG_URL:?}" "${GPU:=0}" "${FRAMES:=}"

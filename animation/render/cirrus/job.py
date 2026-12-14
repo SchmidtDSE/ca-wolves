@@ -5,7 +5,7 @@
     armadactl -c cirrus submit animation/render/cirrus/<jobset>.yaml
 
 REF is the ca-wolves commit to render. The job runs render-job.sh from that
-commit in the Playwright image. Its film and log go to the bucket ca-wolves-film
+commit in the Playwright image. Its film and log go to the bucket glen-videos
 on the cirrus RustFS under films/<storyboard name>/<REF>/.
 
 Finished shots are kept in the same bucket as the scene cache,
@@ -30,7 +30,7 @@ import record  # noqa: E402
 
 IMAGE = "mcr.microsoft.com/playwright/python:v1.66.0-noble"
 ENDPOINT = "https://s3.carlboettiger.info"   # the cirrus RustFS
-BUCKET = "ca-wolves-film"
+BUCKET = "glen-videos"
 REMOTE = "mirror"
 # SwiftShader uses about two cores per worker. The first cirrus run held 16
 # workers in about 12 Gi, so a worker is budgeted 1.5 Gi here.

@@ -7,7 +7,8 @@
 The job records the session in tutorial.json at commit REF on one GPU slice,
 then uploads a first cut of the film, a clean cut without captions with its
 timeline (clean.mp4, clean.json), the session's events and the log to
-the bucket ca-wolves-film on the cirrus RustFS, under tutorial/<REF>/. Recaption
+the bucket glen-videos on the cirrus RustFS, under tutorials/ca-wolves/<REF>/,
+which anyone can read at https://s3.carlboettiger.info/glen-videos/tutorials/ca-wolves/<REF>/. Recaption
 locally with compose.py clean.json captions.json film.mp4.
 
 The job holds no key: this script signs one upload URL per object with the
@@ -22,7 +23,7 @@ import boto3
 from botocore.client import Config
 
 IMAGE = "mcr.microsoft.com/playwright/python:v1.66.0-noble"
-ENDPOINT, BUCKET, REMOTE = "https://s3.carlboettiger.info", "ca-wolves-film", "mirror"
+ENDPOINT, BUCKET, REMOTE = "https://s3.carlboettiger.info", "glen-videos", "mirror"
 
 ap = argparse.ArgumentParser()
 ap.add_argument("ref")
@@ -36,7 +37,7 @@ r = c[REMOTE]
 s3 = boto3.client("s3", endpoint_url=ENDPOINT, region_name=r.get("region", "us-east-1"),
                   aws_access_key_id=r["access_key_id"], aws_secret_access_key=r["secret_access_key"],
                   config=Config(signature_version="s3v4", s3={"addressing_style": "path"}))
-prefix = f"tutorial/{a.ref[:7]}"
+prefix = f"tutorials/ca-wolves/{a.ref[:7]}"
 put = lambda key: s3.generate_presigned_url("put_object", Params={"Bucket": BUCKET, "Key": f"{prefix}/{key}"},
                                             ExpiresIn=a.hours * 3600)
 jobset = f"tutorial-{a.ref[:7]}"

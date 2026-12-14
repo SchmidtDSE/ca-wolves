@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Records the GLEN tutorial session on a GPU slice on cirrus and cuts a first
 # film. The job holds no storage key: job.py signs the upload URLs.
-# Progress: rclone cat mirror:ca-wolves-film/tutorial/<ref>/record.log
+# Progress: curl -s https://s3.carlboettiger.info/glen-videos/tutorials/ca-wolves/<ref>/record.log
 set -euo pipefail
 : "${REPO:=https://github.com/SchmidtDSE/ca-wolves}" "${REF:?}" "${LOG_URL:?}" "${FILM_URL:?}" "${CLEAN_URL:?}" "${TIMELINE_URL:?}" "${EVENTS_URL:?}"
 exec > >(tee -a /work/record.log) 2>&1
