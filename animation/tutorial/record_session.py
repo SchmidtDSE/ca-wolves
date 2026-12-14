@@ -193,6 +193,11 @@ class Session:
         label = self.page.locator(f'label:has({sel})').first
         await self.click_handle(label)
 
+    async def do_paint(self, st):
+        """Set paint properties on a map layer, for legibility on video (not an app change)."""
+        await self.page.evaluate("""st => { const m = window.__demoMap;
+            for (const [k, v] of Object.entries(st.paint)) if (m.getLayer(st.layer)) m.setPaintProperty(st.layer, k, v); }""", st)
+
     async def click_handle(self, loc):
         await loc.scroll_into_view_if_needed()
         await asyncio.sleep(0.3)
@@ -220,6 +225,11 @@ class Session:
             z = await self.page.evaluate("window.__demoMap.getZoom()")
             dy = max(-240, min(240, -(want - z) * 180))
             if abs(dy) > 2:
+                # Keep the pointer on the target: over terrain a wheel zoom drifts from it.
+                px, py = await self.project(st["at"])
+                if abs(px - self.mouse[0]) + abs(py - self.mouse[1]) > 3:
+                    await self.page.mouse.move(px, py)
+                    self.mouse = (px, py)
                 await self.page.mouse.wheel(0, dy)
             if u >= 1 and abs(z1 - z) < 0.05:
                 break

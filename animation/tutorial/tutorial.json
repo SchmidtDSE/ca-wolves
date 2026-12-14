@@ -292,6 +292,26 @@
   },
   {
    "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "paint",
+   "layer": "h3-grid-outline",
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": 1.6,
+    "line-opacity": 0.85
+   }
+  },
+  {
+   "do": "paint",
+   "layer": "h3-grid-fill",
+   "paint": {
+    "fill-opacity": 0
+   }
+  },
+  {
+   "do": "wait",
    "s": 1.5
   },
   {
@@ -312,10 +332,10 @@
     },
     {
      "center": [
-      -122.2625,
-      37.8733
+      -122.2605,
+      37.8737
      ],
-     "zoom": 11.5,
+     "zoom": 12,
      "pitch": 0,
      "bearing": 0
     }
@@ -328,11 +348,11 @@
   {
    "do": "wheel",
    "at": [
-    -122.2625,
-    37.8733
+    -122.2605,
+    37.8737
    ],
-   "zoom": 17.6,
-   "s": 11
+   "zoom": 17.4,
+   "s": 12
   },
   {
    "do": "wait",
@@ -492,6 +512,11 @@
   },
   {
    "do": "toggle",
+   "match": "hex-",
+   "on": false
+  },
+  {
+   "do": "toggle",
    "match": "calfire-2025-firep",
    "on": false
   },
@@ -519,54 +544,54 @@
   {
    "do": "fly",
    "name": "fly-out",
-   "s": 34,
+   "s": 36,
    "slow": 3,
    "keys": [
     null,
     {
      "center": [
       -121.0,
-      40.4
+      40.45
      ],
-     "zoom": 8.4,
-     "pitch": 55,
-     "bearing": -10
+     "zoom": 8.3,
+     "pitch": 58,
+     "bearing": -12
     },
     {
      "center": [
       -121.0,
-      40.3
+      40.5
      ],
-     "zoom": 7.6,
+     "zoom": 7.9,
      "pitch": 62,
-     "bearing": -20
+     "bearing": -18
     },
     {
      "center": [
       -121.1,
-      40.0
+      40.4
      ],
-     "zoom": 7.0,
+     "zoom": 7.5,
      "pitch": 64,
-     "bearing": -25
+     "bearing": -22
     },
     {
      "center": [
       -121.2,
-      39.7
+      40.2
      ],
-     "zoom": 6.5,
-     "pitch": 60,
+     "zoom": 7.15,
+     "pitch": 63,
      "bearing": -25
     },
     {
      "center": [
       -121.3,
-      39.4
+      40.0
      ],
-     "zoom": 6.1,
-     "pitch": 55,
-     "bearing": -20
+     "zoom": 6.85,
+     "pitch": 60,
+     "bearing": -25
     }
    ]
   },
